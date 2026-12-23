@@ -1,0 +1,1101 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,user-scalable=no">
+<title>GEELY · 银河 L6 3DHT 原生 1920×532 碳纤三联仪表</title>
+<style>
+  :root {
+    /* Pure #000000 canvas so QNX FUSA signature-unit-controller MISR CRC behind EarlyTT stays 100% valid */
+    --bg: #000000;
+    --surface: #0b0e12;
+    --raised: #12171e;
+    --hairline: rgba(238, 242, 247, 0.10);
+    --hairline-hi: rgba(238, 242, 247, 0.20);
+    --text-1: #eef1f5;
+    --text-2: #9aa3b0;
+    --text-3: #5a6472;
+    --smart: #38bdf8;
+    --ev: #22c55e;
+    --ev-needle: #4ade80;
+    --range: #f59e0b;
+    --sport: #e5484d;
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: #000000; color: var(--text-1);
+    font-family: "DIN Alternate", "Segoe UI", "PingFang SC", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+    line-break: strict;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Native 1920x532 stage — zero sidebars, 1:1 hardware pixels on Galaxy L6 QNX dpy-2 */
+  .cluster-root {
+    position: relative;
+    width: 1920px; height: 532px;
+    background: #000000;
+    overflow: hidden;
+    transform-origin: top left;
+    transition: filter 420ms var(--ease);
+  }
+  .cluster-root.night-dim { filter: brightness(0.78); }
+
+  /* Center-only GEELY crown emblem (x=820..1100, y=14..52) — strictly clear of EarlyTT turn/seatbelt/lamp ROIs */
+  .brand-crown {
+    position: absolute; z-index: 4;
+    left: 820px; top: 14px; width: 280px; height: 42px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 24px; font-weight: 800; letter-spacing: 12px; padding-left: 12px;
+    color: #d8dee8;
+  }
+
+  /* Main SVG Stage (y=72..472 active zone; top 0..72, bottom 472..532, right 1790..1920 pure #000000 for EarlyTT/FUSA) */
+  #clusterSvg {
+    position: absolute; top: 0; right: 0; bottom: 0; left: 0;
+    width: 1920px; height: 532px; z-index: 2;
+  }
+
+  /* Center Dial PRND Dock (locked to exact x=960 center axis) */
+  .prnd-dock {
+    position: absolute; z-index: 6;
+    left: 840px; top: 382px; width: 240px;
+    display: flex; flex-direction: column; align-items: center;
+  }
+  .prnd-row {
+    display: flex; align-items: baseline; justify-content: center;
+    font-variant-numeric: tabular-nums;
+  }
+  .prnd-item {
+    font-size: 23px; font-weight: 700; color: #47505c;
+    min-width: 34px; text-align: center;
+    margin: 0 4px;
+    transition: color 180ms var(--ease);
+  }
+  .prnd-item.on { color: #f8fafc; font-size: 28px; }
+  .prnd-item.on.dht { color: #38bdf8; }
+
+  /* Temp & Clock pockets symmetric around exact x=960 center axis */
+  .pocket-temp {
+    position: absolute; z-index: 6;
+    left: 740px; top: 432px; width: 96px; height: 30px;
+    display: flex; align-items: center; justify-content: flex-end;
+    font-size: 20px; font-weight: 600; color: #cbd5e1;
+    font-variant-numeric: tabular-nums;
+  }
+  .pocket-temp svg { width: 18px; height: 18px; margin-right: 4px; color: #94a3b8; }
+  .pocket-clock {
+    position: absolute; z-index: 6;
+    left: 1084px; top: 432px; width: 96px; height: 30px;
+    display: flex; align-items: center; justify-content: flex-start;
+    font-size: 20px; font-weight: 600; color: #cbd5e1;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Left Wing Modular Slot (x=40..436, top=96px symmetric with right-wing, clear of y=86 red brow!) */
+  .left-slot-host {
+    position: absolute; z-index: 5;
+    left: 40px; top: 96px; width: 396px; height: 356px;
+    display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .tpms-stage {
+    position: relative; width: 396px; height: 288px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .tpms-car-wrap {
+    position: relative; width: 172px; height: 294px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .tpms-car-img, .tpms-car-light {
+    position: absolute; left: 50%; top: 50%;
+    width: 162px; height: 288px;
+    margin-left: -81px; margin-top: -144px;
+    object-fit: contain; pointer-events: none;
+  }
+  .tpms-car-img { opacity: 0.98; }
+  .tpms-car-light { opacity: 0; transition: opacity 140ms ease; }
+  .tpms-car-light.on { opacity: 1; }
+  .tpms-car-light.dim { opacity: 0.55; }
+  .tpms-flow-svg {
+    position: absolute; top: 0; right: 0; bottom: 0; left: 0;
+    width: 172px; height: 294px; pointer-events: none;
+  }
+  .flow-line { fill: none; stroke-width: 4; stroke-linecap: round; stroke-dasharray: 9 9; opacity: 0; }
+  .flow-line.on { opacity: 0.95; }
+  .flow-line.fwd { animation: dashFwd 0.72s linear infinite; }
+  .flow-line.rev { animation: dashRev 0.72s linear infinite; }
+  @keyframes dashFwd { to { stroke-dashoffset: -18; } }
+  @keyframes dashRev { to { stroke-dashoffset: 18; } }
+
+  .tpms-card {
+    position: absolute; width: 112px;
+    background: rgba(16, 20, 26, 0.92);
+    border: 1px solid var(--hairline);
+    border-radius: 10px;
+    padding: 8px 10px;
+  }
+  .tpms-card.fl { left: 0; top: 24px; }
+  .tpms-card.fr { right: 0; top: 24px; text-align: right; }
+  .tpms-card.rl { left: 0; bottom: 20px; }
+  .tpms-card.rr { right: 0; bottom: 20px; text-align: right; }
+  .tpms-val {
+    font-size: 22px; font-weight: 700; color: var(--text-1);
+    font-variant-numeric: tabular-nums; line-height: 1.1;
+  }
+  .tpms-val small { font-size: 12px; font-weight: 500; color: var(--text-2); margin-left: 2px; }
+  .tpms-meta { font-size: 12px; color: var(--text-2); margin-top: 3px; font-variant-numeric: tabular-nums; }
+  .tpms-card.warn { border-color: rgba(229, 72, 77, 0.72); }
+  .tpms-card.warn .tpms-val { color: #f87171; }
+
+  .flow-pill {
+    width: 396px; height: 60px;
+    background: rgba(14, 18, 24, 0.92);
+    border: 1px solid var(--hairline);
+    border-radius: 12px;
+    padding: 0 14px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .flow-left { display: flex; align-items: center; }
+  .flow-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--text-3); margin-right: 10px; }
+  .flow-dot.ev { background: var(--ev); }
+  .flow-dot.eng { background: var(--range); }
+  .flow-dot.hev { background: var(--smart); }
+  .flow-dot.regen { background: var(--ev-needle); }
+  .flow-title { font-size: 16px; font-weight: 600; color: var(--text-1); }
+  .flow-sub { font-size: 12px; color: var(--text-2); margin-top: 2px; }
+  .flow-kw { font-size: 19px; font-weight: 700; color: var(--text-1); font-variant-numeric: tabular-nums; }
+
+  /* Right Wing (x=1484..1780, width=296px, symmetric 46px gap to right dial, clear of x=1790..1920 EarlyTT (P) zone!) */
+  .right-wing {
+    position: absolute; z-index: 5;
+    left: 1484px; top: 96px; width: 296px; height: 356px;
+    display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .mode-row {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+  }
+  .mode-item {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 12px 2px; border-radius: 12px;
+    border: 1px solid rgba(238, 242, 247, 0.08);
+    background: rgba(14, 18, 24, 0.85);
+    color: #6b7685;
+    transition: all 220ms var(--ease);
+  }
+  .mode-item svg { width: 22px; height: 22px; margin-bottom: 6px; }
+  .mode-item span { font-size: 15px; font-weight: 600; letter-spacing: 0.5px; }
+  .mode-item.on-smart { color: #e0f2fe; background: rgba(56, 189, 248, 0.22); border-color: rgba(56, 189, 248, 0.72); }
+  .mode-item.on-ev    { color: #dcfce7; background: rgba(34, 197, 94, 0.22);  border-color: rgba(34, 197, 94, 0.72); }
+  .mode-item.on-range { color: #fef3c7; background: rgba(245, 158, 11, 0.22); border-color: rgba(245, 158, 11, 0.72); }
+  .mode-item.on-sport { color: #fee2e2; background: rgba(229, 72, 77, 0.24);  border-color: rgba(229, 72, 77, 0.78); }
+
+  .cons-block {
+    background: rgba(14, 18, 24, 0.90);
+    border: 1px solid var(--hairline);
+    border-radius: 14px;
+    padding: 18px 20px;
+    display: flex; flex-direction: column; justify-content: space-between;
+    height: 244px;
+  }
+  .cons-line {
+    display: flex; align-items: baseline; justify-content: space-between;
+    font-size: 16px; color: var(--text-2);
+  }
+  .cons-val { font-size: 28px; font-weight: 700; color: var(--text-1); font-variant-numeric: tabular-nums; }
+  .cons-unit { font-size: 13px; color: var(--text-2); margin-left: 5px; }
+  .cons-hr { height: 1px; background: var(--hairline); width: 100%; }
+  .range-line {
+    display: flex; align-items: baseline; justify-content: space-between;
+    font-size: 18px; font-weight: 600; color: var(--text-1);
+  }
+  .range-val { font-size: 36px; font-weight: 700; color: #f8fafc; font-variant-numeric: tabular-nums; }
+
+  /* Reserved Blind-Spot Camera Overlay Hook */
+  .blindspot-overlay {
+    position: absolute; z-index: 40;
+    left: 32px; top: 82px; width: 396px; height: 376px;
+    border-radius: 14px;
+    background: rgba(8, 10, 14, 0.96);
+    border: 1px solid rgba(56, 189, 248, 0.45);
+    display: none; flex-direction: column; justify-content: space-between;
+    padding: 16px;
+  }
+  .blindspot-overlay.on { display: flex; }
+  .blindspot-overlay.side-right { left: auto; right: 144px; }
+  .bs-head { display: flex; align-items: center; justify-content: space-between; font-size: 18px; font-weight: 600; }
+  .bs-badge { font-size: 12px; color: #38bdf8; border: 1px solid rgba(56,189,248,0.4); border-radius: 99px; padding: 2px 10px; }
+  .bs-feed {
+    flex: 1; margin: 12px 0; border-radius: 10px;
+    border: 1px dashed rgba(238, 242, 247, 0.16);
+    background: #0b0f14;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    color: var(--text-2); font-size: 15px;
+  }
+  .bs-foot { display: flex; justify-content: space-between; font-size: 13px; color: var(--text-3); }
+
+  /* Media / Nav slots — aligned cleanly at top=96px, height=356px, zero red-brow overlap */
+  .slot-panel {
+    width: 396px; height: 356px;
+    background: rgba(14, 18, 24, 0.92);
+    border: 1px solid var(--hairline);
+    border-radius: 14px;
+    padding: 18px 20px;
+    display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .media-top { display: flex; align-items: center; gap: 14px; }
+  .media-art {
+    width: 74px; height: 74px; border-radius: 12px; flex-shrink: 0;
+    background: #141a24; border: 1px solid rgba(238,242,247,0.12);
+    display: flex; align-items: center; justify-content: center; overflow: hidden;
+  }
+  .media-art img { width: 100%; height: 100%; object-fit: cover; display: none; }
+  .media-art img.show { display: block; }
+  .media-meta { flex: 1; min-width: 0; }
+  .media-src {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 11px; font-weight: 700; color: #38bdf8; letter-spacing: 0.6px;
+    margin-bottom: 4px;
+  }
+  .media-dot { width: 6px; height: 6px; border-radius: 50%; background: #64748b; }
+  .media-dot.play { background: #22c55e; }
+  .media-title {
+    font-size: 22px; font-weight: 700; color: #eef1f5;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .media-artist {
+    font-size: 14px; color: var(--text-2); margin-top: 3px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .media-prog-wrap { margin: 12px 0 8px; }
+  .media-prog-track {
+    width: 100%; height: 4px; border-radius: 2px;
+    background: rgba(238, 242, 247, 0.12); overflow: hidden;
+  }
+  .media-prog-fill {
+    height: 100%; width: 0%; background: #38bdf8; border-radius: 2px;
+    transition: width 400ms linear;
+  }
+  .media-times {
+    display: flex; justify-content: space-between; margin-top: 5px;
+    font-size: 11px; color: var(--text-3); font-variant-numeric: tabular-nums;
+  }
+  .media-lyric-box {
+    flex: 1; margin-top: 6px; border-radius: 10px;
+    background: rgba(8, 11, 16, 0.72);
+    border: 1px solid rgba(238, 242, 247, 0.08);
+    padding: 14px 16px;
+    display: flex; flex-direction: column; justify-content: center;
+  }
+  .media-lyric-cur {
+    font-size: 18px; font-weight: 600; color: #eef1f5; line-height: 1.45;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .media-lyric-sub {
+    font-size: 12px; color: var(--text-3); margin-top: 8px;
+  }
+  .slot-kicker { font-size: 12px; color: var(--text-3); letter-spacing: 1px; }
+  .slot-big { font-size: 24px; font-weight: 700; color: var(--text-1); margin-top: 8px; }
+  .slot-sub { font-size: 15px; color: var(--text-2); margin-top: 4px; }
+  .slot-box {
+    flex: 1; margin: 14px 0; border-radius: 10px;
+    border: 1px dashed var(--hairline-hi);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 15px; color: var(--text-2);
+  }
+
+  /* Test Pattern Overlay */
+  #testPattern {
+    position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 60;
+    display: none; flex-direction: column; align-items: center; justify-content: center;
+    background: rgba(0, 0, 0, 0.92);
+    border: 6px solid #38bdf8;
+  }
+  #testPattern.on { display: flex; }
+  .tp-banner { font-size: 32px; font-weight: 700; color: #f8fafc; letter-spacing: 2px; }
+  .tp-sub { font-size: 18px; color: #38bdf8; margin-top: 10px; font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+<div id="clusterRoot" class="cluster-root">
+  <div class="brand-crown">GEELY</div>
+
+  <svg id="clusterSvg" viewBox="0 0 1920 532" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="crimsonTrim" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="#8b1420" stop-opacity="0.2"/>
+        <stop offset="15%" stop-color="#d92638" stop-opacity="0.95"/>
+        <stop offset="50%" stop-color="#ff3b4e"/>
+        <stop offset="85%" stop-color="#d92638" stop-opacity="0.95"/>
+        <stop offset="100%" stop-color="#8b1420" stop-opacity="0.2"/>
+      </linearGradient>
+      <linearGradient id="bezelRing" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#c6d0dd"/>
+        <stop offset="32%" stop-color="#5d6878"/>
+        <stop offset="68%" stop-color="#2a313c"/>
+        <stop offset="100%" stop-color="#7f8b9c"/>
+      </linearGradient>
+      <radialGradient id="dialFace" cx="50%" cy="46%" r="54%">
+        <stop offset="0%" stop-color="#11161e"/>
+        <stop offset="72%" stop-color="#07090d"/>
+        <stop offset="100%" stop-color="#020305"/>
+      </radialGradient>
+      <radialGradient id="hubCap" cx="35%" cy="35%" r="65%">
+        <stop offset="0%" stop-color="#647082"/>
+        <stop offset="60%" stop-color="#1d232c"/>
+        <stop offset="100%" stop-color="#090c10"/>
+      </radialGradient>
+    </defs>
+
+    <!-- Pure #000000 backdrop across entire 1920x532 (FUSA CRC safe) -->
+    <rect x="0" y="0" width="1920" height="532" fill="#000000"/>
+
+    <!-- Subtle full-width crimson cockpit brow symmetric on x=960, strictly below y=72 EarlyTT band and stopping before x=1790 (P) zone -->
+    <path d="M 32 88 L 748 88 Q 960 48 1172 88 L 1780 88" fill="none" stroke="url(#crimsonTrim)" stroke-width="3" stroke-linecap="round"/>
+
+    <!-- ==================== LEFT DIAL: POWER (-50..200 kW, cx=646, cy=278, r=164) ==================== -->
+    <g id="dialLeft">
+      <circle cx="646" cy="278" r="168" fill="none" stroke="url(#bezelRing)" stroke-width="4.5"/>
+      <circle cx="646" cy="278" r="164" fill="url(#dialFace)"/>
+      <circle cx="646" cy="278" r="126" fill="none" stroke="rgba(238,242,247,0.12)" stroke-width="1.4"/>
+      <g id="ticksLeft"></g>
+      <path id="arcPwrLive" d="" fill="none" stroke="#38bdf8" stroke-width="6" stroke-linecap="round" opacity="0.88"/>
+
+      <text x="646" y="182" text-anchor="middle" fill="#8b96a6" font-size="13" font-weight="600" letter-spacing="1">POWER kW</text>
+      <!-- Battery icon + SOC -->
+      <g transform="translate(616, 206)">
+        <rect x="0" y="0" width="54" height="24" rx="5" fill="#0d1117" stroke="#64748b" stroke-width="1.8"/>
+        <rect x="54" y="6" width="5" height="12" rx="2" fill="#64748b"/>
+        <rect id="battIconFill" x="3.5" y="3.5" width="24" height="17" rx="3" fill="#22c55e"/>
+      </g>
+      <text x="646" y="264" text-anchor="middle" fill="#eef1f5" font-size="22" font-weight="700">电量 <tspan id="leftSocVal">33</tspan>%</text>
+      <text x="646" y="290" text-anchor="middle" fill="#9aa3b0" font-size="13">剩余纯电续航</text>
+      <text x="646" y="328" text-anchor="middle" fill="#eef1f5" font-size="34" font-weight="700"><tspan id="leftEvRange">30</tspan><tspan font-size="15" fill="#9aa3b0" dx="3">km</tspan></text>
+
+      <!-- Bottom live kW readout -->
+      <text id="leftPwrNum" x="646" y="408" text-anchor="middle" fill="#eef1f5" font-size="26" font-weight="700">0</text>
+      <text x="646" y="425" text-anchor="middle" fill="#647082" font-size="11" font-weight="600">kW</text>
+
+      <!-- Tapered GT Needle (0 deg = +X, rotated around 646,278) -->
+      <g id="needlePwr" transform="rotate(175 646 278)">
+        <polygon points="646,272 800,277.2 800,278.8 646,284 626,278" fill="#4ade80"/>
+        <polygon points="652,276.5 796,277.8 796,278.2 652,279.5" fill="#ecfdf5" opacity="0.85"/>
+      </g>
+      <circle cx="646" cy="278" r="13" fill="url(#hubCap)" stroke="rgba(238,242,247,0.22)" stroke-width="1.5"/>
+    </g>
+
+    <!-- ==================== RIGHT DIAL: ENGINE RPM (0..6 x1000, cx=1274, cy=278, r=164) ==================== -->
+    <g id="dialRight">
+      <circle cx="1274" cy="278" r="168" fill="none" stroke="url(#bezelRing)" stroke-width="4.5"/>
+      <circle cx="1274" cy="278" r="164" fill="url(#dialFace)"/>
+      <circle cx="1274" cy="278" r="126" fill="none" stroke="rgba(238,242,247,0.12)" stroke-width="1.4"/>
+      <g id="ticksRight"></g>
+      <path id="arcRpmLive" d="" fill="none" stroke="#e5484d" stroke-width="6" stroke-linecap="round" opacity="0.88"/>
+
+      <text x="1274" y="182" text-anchor="middle" fill="#8b96a6" font-size="13" font-weight="600" letter-spacing="1">×1000 RPM</text>
+      <!-- Fuel pump icon -->
+      <g transform="translate(1260, 200)">
+        <rect x="0" y="0" width="24" height="32" rx="4" fill="#0d1117" stroke="#64748b" stroke-width="1.8"/>
+        <rect id="fuelIconFill" x="3.5" y="14" width="17" height="15" rx="2" fill="#22c55e"/>
+        <path d="M 24 8 L 30 14 L 30 26 C 30 28 28 29 27 29" fill="none" stroke="#64748b" stroke-width="2" stroke-linecap="round"/>
+      </g>
+      <text x="1274" y="264" text-anchor="middle" fill="#eef1f5" font-size="22" font-weight="700">油量 <tspan id="rightFuelVal">38</tspan>%</text>
+      <text x="1274" y="290" text-anchor="middle" fill="#9aa3b0" font-size="13">剩余燃油续航</text>
+      <text x="1274" y="328" text-anchor="middle" fill="#eef1f5" font-size="34" font-weight="700"><tspan id="rightFuelRange">421</tspan><tspan font-size="15" fill="#9aa3b0" dx="3">km</tspan></text>
+
+      <!-- Bottom live RPM readout -->
+      <text id="rightRpmNum" x="1274" y="408" text-anchor="middle" fill="#eef1f5" font-size="26" font-weight="700">0</text>
+      <text x="1274" y="425" text-anchor="middle" fill="#647082" font-size="11" font-weight="600">RPM</text>
+
+      <!-- Tapered Crimson GT Needle -->
+      <g id="needleRpm" transform="rotate(35 1274 278)">
+        <polygon points="1274,272 1428,277.2 1428,278.8 1274,284 1254,278" fill="#e5484d"/>
+        <polygon points="1280,276.5 1424,277.8 1424,278.2 1280,279.5" fill="#ffe4e6" opacity="0.85"/>
+      </g>
+      <circle cx="1274" cy="278" r="13" fill="url(#hubCap)" stroke="rgba(238,242,247,0.22)" stroke-width="1.5"/>
+    </g>
+
+    <!-- ==================== CENTER DIAL: SPEED (0..210 km/h, cx=960, cy=266, r=196) ==================== -->
+    <g id="dialCenter">
+      <circle cx="960" cy="266" r="201" fill="#000000"/>
+      <circle cx="960" cy="266" r="198" fill="none" stroke="url(#bezelRing)" stroke-width="5.5"/>
+      <circle cx="960" cy="266" r="193" fill="url(#dialFace)"/>
+      <circle cx="960" cy="266" r="144" fill="none" stroke="rgba(238,242,247,0.14)" stroke-width="1.5"/>
+      <g id="ticksCenter"></g>
+      <path id="arcSpdLive" d="" fill="none" stroke="#eef1f5" stroke-width="6.5" stroke-linecap="round" opacity="0.9"/>
+
+      <!-- Subtle shield crest watermark -->
+      <path d="M 960 184 L 1006 196 L 1002 268 Q 1000 302 960 322 Q 920 302 918 268 L 914 196 Z"
+            fill="none" stroke="rgba(238,242,247,0.06)" stroke-width="2"/>
+
+      <text id="centerSpeed" x="960" y="282" text-anchor="middle" fill="#f8fafc" font-size="94" font-weight="700" letter-spacing="-2">0</text>
+      <text x="960" y="318" text-anchor="middle" fill="#9aa3b0" font-size="22" font-weight="600">km/h</text>
+
+      <!-- Tapered Satin-White Speed Needle (0..210 km/h over 150..390 deg) -->
+      <g id="needleSpd" transform="rotate(150 960 266)">
+        <polygon points="960,259.5 1142,265.2 1142,266.8 960,272.5 936,266" fill="#eef1f5"/>
+        <polygon points="1104,264.6 1142,265.4 1142,266.6 1104,267.4" fill="#e5484d"/>
+      </g>
+      <circle cx="960" cy="266" r="15" fill="url(#hubCap)" stroke="rgba(238,242,247,0.28)" stroke-width="1.8"/>
+    </g>
+  </svg>
+
+  <!-- Centered P R N D / D1-D3 Dock -->
+  <div class="prnd-dock">
+    <div class="prnd-row">
+      <span id="gP" class="prnd-item on">P</span>
+      <span id="gR" class="prnd-item">R</span>
+      <span id="gN" class="prnd-item">N</span>
+      <span id="gD" class="prnd-item">D</span>
+    </div>
+  </div>
+
+  <!-- Temp & Clock pockets -->
+  <div class="pocket-temp">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/>
+    </svg>
+    <span id="ambientTempVal">0°</span>
+  </div>
+  <div id="clockVal" class="pocket-clock">18:47</div>
+
+  <!-- Left Wing Modular Slot Host -->
+  <div id="leftSlotHost" class="left-slot-host"></div>
+
+  <!-- Right Wing: 4 Semantic Drive Modes + Dual Consumption + Total Range -->
+  <div class="right-wing">
+    <div class="mode-row">
+      <div id="dmSmart" class="mode-item on-smart">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>
+        </svg>
+        <span>智能</span>
+      </div>
+      <div id="dmEv" class="mode-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+        </svg>
+        <span>纯电</span>
+      </div>
+      <div id="dmRange" class="mode-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+          <path d="M3 3v5h5"/>
+          <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/>
+          <path d="M16 16h5v5"/>
+        </svg>
+        <span>增程</span>
+      </div>
+      <div id="dmSport" class="mode-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 12l4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/>
+        </svg>
+        <span>性能</span>
+      </div>
+    </div>
+
+    <div class="cons-block">
+      <div class="cons-line">
+        <span id="avgElecLbl">平均电耗 (近50km)</span>
+        <div><span id="avgElecVal" class="cons-val">--</span><span class="cons-unit">kWh/100km</span></div>
+      </div>
+      <div class="cons-line">
+        <span id="avgFuelLbl">平均油耗 (近50km)</span>
+        <div><span id="avgFuelVal" class="cons-val">--</span><span class="cons-unit">L/100km</span></div>
+      </div>
+      <div class="cons-hr"></div>
+      <div class="range-line">
+        <span>总续航</span>
+        <div><span id="totalRangeVal" class="range-val">451</span><span class="cons-unit">km</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reserved Blind-Spot Camera Hook Overlay -->
+  <div id="blindSpotOverlay" class="blindspot-overlay">
+    <div class="bs-head">
+      <span id="bsTitle">左侧盲区影像</span>
+      <span class="bs-badge">补盲接口预留</span>
+    </div>
+    <div class="bs-feed">
+      <img id="bsFeedImg" alt="" style="display:none;width:100%;height:100%;object-fit:cover;border-radius:6px;">
+      <span id="bsStatus">等待接入摄像头视频流</span>
+    </div>
+    <div class="bs-foot">
+      <span id="bsTriggerTxt">触发源：左转向灯</span>
+      <span>只读安全模式</span>
+    </div>
+  </div>
+
+  <!-- Display Test Pattern Overlay -->
+  <div id="testPattern">
+    <div class="tp-banner">GEELY L6 · 原生 1920 × 532 真仪表投屏标尺</div>
+    <div id="tpDims" class="tp-sub">1920 × 532 · QNX dpy-2 z=5 · EarlyTT 安全避让</div>
+  </div>
+</div>
+
+<script>
+(function() {
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  function el(tag, attrs, text) {
+    const n = document.createElementNS(SVG_NS, tag);
+    for (const k in attrs) n.setAttribute(k, attrs[k]);
+    if (text != null) n.textContent = text;
+    return n;
+  }
+  function polar(cx, cy, r, deg) {
+    const rad = deg * Math.PI / 180;
+    return [cx + r * Math.cos(rad), cy + r * Math.sin(rad)];
+  }
+  function arcPath(cx, cy, r, a0, a1) {
+    if (Math.abs(a1 - a0) < 0.2) return '';
+    const [x0, y0] = polar(cx, cy, r, a0);
+    const [x1, y1] = polar(cx, cy, r, a1);
+    const sweep = a1 > a0 ? 1 : 0;
+    const large = Math.abs(a1 - a0) > 180 ? 1 : 0;
+    return 'M ' + x0.toFixed(1) + ' ' + y0.toFixed(1) + ' A ' + r + ' ' + r + ' 0 ' + large + ' ' + sweep + ' ' + x1.toFixed(1) + ' ' + y1.toFixed(1);
+  }
+
+  /* ==================== 1. NATIVE 1920x532 STAGE FIT ==================== */
+  const root = document.getElementById('clusterRoot');
+  function fitStage() {
+    const vw = window.innerWidth, vh = window.innerHeight;
+    const scale = Math.min(vw / 1920, vh / 532);
+    const ox = Math.max(0, (vw - 1920 * scale) / 2);
+    const oy = Math.max(0, (vh - 532 * scale) / 2);
+    root.style.transform = 'translate(' + ox.toFixed(1) + 'px,' + oy.toFixed(1) + 'px) scale(' + scale.toFixed(5) + ')';
+  }
+  window.addEventListener('resize', fitStage);
+  fitStage();
+
+  /* ==================== 2. PRECISION HOROLOGY TICKS ==================== */
+  function pwrToDeg(kw) {
+    const v = Math.max(-50, Math.min(200, Number(kw || 0)));
+    if (v <= 0) return 175 + v * 0.6;
+    if (v <= 50) return 175 + v * 1.2;
+    if (v <= 100) return 235 + (v - 50) * 0.6;
+    return 265 + (v - 100) * 0.3;
+  }
+
+  (function buildLeftTicks() {
+    const g = document.getElementById('ticksLeft');
+    const cx = 646, cy = 278, rOut = 158;
+    g.appendChild(el('path', { d: arcPath(cx, cy, rOut, 145, 175), fill: 'none', stroke: '#22c55e', 'stroke-width': 3.5, opacity: '0.65' }));
+    g.appendChild(el('path', { d: arcPath(cx, cy, rOut, 175, 235), fill: 'none', stroke: '#38bdf8', 'stroke-width': 2.5, opacity: '0.45' }));
+    g.appendChild(el('path', { d: arcPath(cx, cy, rOut, 265, 295), fill: 'none', stroke: '#f59e0b', 'stroke-width': 3.5, opacity: '0.65' }));
+    const majors = [
+      { deg: 145, lbl: '-50', col: '#4ade80' },
+      { deg: 175, lbl: '0',   col: '#eef1f5' },
+      { deg: 205, lbl: '25',  col: '#7dd3fc' },
+      { deg: 235, lbl: '50',  col: '#eef1f5' },
+      { deg: 265, lbl: '100', col: '#cbd5e1' },
+      { deg: 295, lbl: '200', col: '#f59e0b' }
+    ];
+    for (let deg = 145; deg <= 295; deg += 6) {
+      const maj = majors.find(m => m.deg === deg);
+      const len = maj ? 14 : 7;
+      const [x1, y1] = polar(cx, cy, rOut, deg);
+      const [x2, y2] = polar(cx, cy, rOut - len, deg);
+      g.appendChild(el('line', {
+        x1: x1.toFixed(1), y1: y1.toFixed(1), x2: x2.toFixed(1), y2: y2.toFixed(1),
+        stroke: maj ? maj.col : 'rgba(238,242,247,0.34)', 'stroke-width': maj ? 2.4 : 1.2
+      }));
+      if (maj) {
+        const [lx, ly] = polar(cx, cy, rOut - 26, deg);
+        g.appendChild(el('text', {
+          x: lx.toFixed(1), y: (ly + 4.5).toFixed(1), 'text-anchor': 'middle',
+          fill: maj.col, 'font-size': 13, 'font-weight': 700
+        }, maj.lbl));
+      }
+    }
+  })();
+
+  (function buildCenterTicks() {
+    const g = document.getElementById('ticksCenter');
+    const cx = 960, cy = 266, rOut = 186;
+    g.appendChild(el('path', { d: arcPath(cx, cy, rOut, 150 + (180 / 210) * 240, 390), fill: 'none', stroke: '#e5484d', 'stroke-width': 4, opacity: '0.85' }));
+    for (let s = 0; s <= 210; s += 5) {
+      const deg = 150 + (s / 210) * 240;
+      const isMajor = s % 30 === 0;
+      const isMid = s % 15 === 0;
+      const isRed = s >= 180;
+      const len = isMajor ? 16 : isMid ? 11 : 6;
+      const [x1, y1] = polar(cx, cy, rOut, deg);
+      const [x2, y2] = polar(cx, cy, rOut - len, deg);
+      g.appendChild(el('line', {
+        x1: x1.toFixed(1), y1: y1.toFixed(1), x2: x2.toFixed(1), y2: y2.toFixed(1),
+        stroke: isRed ? '#e5484d' : (isMajor ? '#eef1f5' : 'rgba(238,242,247,0.34)'),
+        'stroke-width': isMajor ? 2.8 : isMid ? 1.8 : 1.1
+      }));
+      if (isMajor) {
+        const [lx, ly] = polar(cx, cy, rOut - 32, deg);
+        g.appendChild(el('text', {
+          x: lx.toFixed(1), y: (ly + 6).toFixed(1), 'text-anchor': 'middle',
+          fill: isRed ? '#e5484d' : '#eef1f5', 'font-size': 18, 'font-weight': 700
+        }, String(s)));
+      }
+    }
+  })();
+
+  (function buildRightTicks() {
+    const g = document.getElementById('ticksRight');
+    const cx = 1274, cy = 278, rOut = 158;
+    // 0..6 x1000 RPM counter-clockwise from 35 deg to -115 deg (25 deg per 1000 RPM); 5..6 redline
+    g.appendChild(el('path', { d: arcPath(cx, cy, rOut, -115, -90), fill: 'none', stroke: '#e5484d', 'stroke-width': 4, opacity: '0.85' }));
+    for (let i = 0; i <= 30; i++) {
+      const rpmK = i * 0.2;
+      const deg = 35 - rpmK * 25;
+      const isMajor = i % 5 === 0;
+      const isRed = rpmK >= 5.0;
+      const len = isMajor ? 14 : 7;
+      const [x1, y1] = polar(cx, cy, rOut, deg);
+      const [x2, y2] = polar(cx, cy, rOut - len, deg);
+      g.appendChild(el('line', {
+        x1: x1.toFixed(1), y1: y1.toFixed(1), x2: x2.toFixed(1), y2: y2.toFixed(1),
+        stroke: isRed ? '#e5484d' : (isMajor ? '#eef1f5' : 'rgba(238,242,247,0.34)'),
+        'stroke-width': isMajor ? 2.6 : 1.2
+      }));
+      if (isMajor) {
+        const [lx, ly] = polar(cx, cy, rOut - 26, deg);
+        g.appendChild(el('text', {
+          x: lx.toFixed(1), y: (ly + 5).toFixed(1), 'text-anchor': 'middle',
+          fill: isRed ? '#e5484d' : '#eef1f5', 'font-size': 15, 'font-weight': 700
+        }, String(Math.round(rpmK))));
+      }
+    }
+  })();
+
+  /* ==================== 3. MODULAR LEFT WING PLUG-IN ARCHITECTURE ==================== */
+  const leftHost = document.getElementById('leftSlotHost');
+  const slotRegistry = {};
+  let activeSlotId = null;
+  let lastPayload = null;
+
+  window.ClusterLeftSlot = {
+    register(id, plugin) { slotRegistry[id] = plugin; },
+    switchTo(id) {
+      if (!slotRegistry[id]) return;
+      activeSlotId = id;
+      leftHost.innerHTML = '';
+      slotRegistry[id].mount(leftHost);
+      if (lastPayload && slotRegistry[id].update) slotRegistry[id].update(lastPayload);
+    }
+  };
+
+  window.ClusterLeftSlot.register('tpms_flow', {
+    mount(host) {
+      host.innerHTML = ''
+        + '<div class="tpms-stage">'
+        + '  <div id="tpmsFL" class="tpms-card fl"><div class="tpms-val"><span id="flP">2.35</span><small>bar</small></div><div class="tpms-meta">左前 · <span id="flT">3</span>°C</div></div>'
+        + '  <div id="tpmsFR" class="tpms-card fr"><div class="tpms-val"><span id="frP">2.32</span><small>bar</small></div><div class="tpms-meta">右前 · <span id="frT">4</span>°C</div></div>'
+        + '  <div class="tpms-car-wrap">'
+        + '    <img class="tpms-car-img" src="l6_top_base.webp" alt="银河 L6 晨曦白">'
+        + '    <img id="clTopDrl"   class="tpms-car-light" src="l6_top_drl.webp" alt="">'
+        + '    <img id="clTopTail"  class="tpms-car-light" src="l6_top_tail.webp" alt="">'
+        + '    <img id="clTopBrake" class="tpms-car-light" src="l6_top_brake.webp" alt="">'
+        + '    <img id="clTopTurnL" class="tpms-car-light" src="l6_top_turn_l.webp" alt="">'
+        + '    <img id="clTopTurnR" class="tpms-car-light" src="l6_top_turn_r.webp" alt="">'
+        + '    <svg class="tpms-flow-svg" viewBox="0 0 172 294">'
+        + '      <line id="fBattGb" class="flow-line" x1="86" y1="210" x2="86" y2="96" stroke="#38bdf8"/>'
+        + '      <line id="fEngGb"  class="flow-line" x1="86" y1="52"  x2="86" y2="96" stroke="#f59e0b"/>'
+        + '      <line id="fGbWhL"  class="flow-line" x1="86" y1="96"  x2="34" y2="96" stroke="#38bdf8"/>'
+        + '      <line id="fGbWhR"  class="flow-line" x1="86" y1="96"  x2="138" y2="96" stroke="#38bdf8"/>'
+        + '      <circle id="fGbNode" cx="86" cy="96" r="6" fill="#0d1117" stroke="#64748b" stroke-width="2"/>'
+        + '    </svg>'
+        + '  </div>'
+        + '  <div id="tpmsRL" class="tpms-card rl"><div class="tpms-val"><span id="rlP">2.32</span><small>bar</small></div><div class="tpms-meta">左后 · <span id="rlT">3</span>°C</div></div>'
+        + '  <div id="tpmsRR" class="tpms-card rr"><div class="tpms-val"><span id="rrP">2.32</span><small>bar</small></div><div class="tpms-meta">右后 · <span id="rrT">3</span>°C</div></div>'
+        + '</div>'
+        + '<div class="flow-pill">'
+        + '  <div class="flow-left">'
+        + '    <span id="flowDot" class="flow-dot"></span>'
+        + '    <div><div id="flowTitle" class="flow-title">静止 · 待机</div><div class="flow-sub">1.5T · 3DHT · 电池</div></div>'
+        + '  </div>'
+        + '  <div id="flowKw" class="flow-kw">0.0 kW</div>'
+        + '</div>';
+    },
+    update(d) {
+      const c = d.core || {};
+      const setT = (pId, tId, cardId, kpa, temp) => {
+        const bar = Number(kpa || 0) / 100.0;
+        const pEl = document.getElementById(pId), tEl = document.getElementById(tId), cd = document.getElementById(cardId);
+        if (pEl) pEl.textContent = bar > 0.1 ? bar.toFixed(2) : '--';
+        if (tEl) tEl.textContent = temp != null ? String(Math.round(temp)) : '--';
+        if (cd) cd.classList.toggle('warn', bar > 0.1 && (bar < 2.0 || bar > 3.1));
+      };
+      setT('flP', 'flT', 'tpmsFL', c.tpmsFlP, c.tpmsFlT);
+      setT('frP', 'frT', 'tpmsFR', c.tpmsFrP, c.tpmsFrT);
+      setT('rlP', 'rlT', 'tpmsRL', c.tpmsRlP, c.tpmsRlT);
+      setT('rrP', 'rrT', 'tpmsRR', c.tpmsRrP, c.tpmsRrT);
+
+      const m = Number(c.powerFlowMode != null ? c.powerFlowMode : 7);
+      const pwr = Number(c.totalDrivePower || 0);
+      const labels = {
+        0: ['未就绪', ''], 1: ['纯电充电', 'ev'], 2: ['发动直驱', 'eng'], 3: ['并联混动', 'hev'],
+        4: ['发动直驱', 'eng'], 5: ['直驱+发电', 'eng'], 6: ['纯电驱动', 'ev'], 7: ['静止 · 待机', ''],
+        8: ['驻车充电', 'ev'], 9: ['驻车发电', 'eng'], 10: ['纯电回收', 'regen'],
+        11: ['混动回收', 'regen'], 12: ['混动回收', 'regen'], 14: ['串联增程', 'eng'], 15: ['并联混动', 'hev']
+      };
+      const info = labels[m] || ['智能混动', 'hev'];
+      const dot = document.getElementById('flowDot');
+      const ttl = document.getElementById('flowTitle');
+      const kwEl = document.getElementById('flowKw');
+      if (dot) dot.className = 'flow-dot' + (info[1] ? ' ' + info[1] : '');
+      if (ttl) ttl.textContent = info[0];
+      if (kwEl) kwEl.textContent = pwr.toFixed(1) + ' kW';
+
+      const setLine = (id, on, dir, color) => {
+        const l = document.getElementById(id);
+        if (!l) return;
+        l.setAttribute('stroke', color);
+        l.className.baseVal = 'flow-line' + (on ? (' on ' + dir) : '');
+      };
+      const evOn = (m === 1 || m === 3 || m === 6 || m === 15);
+      const engOn = (m === 2 || m === 3 || m === 4 || m === 5 || m === 9 || m === 11 || m === 12 || m === 14 || m === 15);
+      const regOn = (m === 10 || m === 11 || m === 12 || pwr < -1.5);
+      setLine('fBattGb', evOn || regOn, regOn ? 'rev' : 'fwd', regOn ? '#4ade80' : '#38bdf8');
+      setLine('fEngGb', engOn, 'fwd', '#f59e0b');
+      const whCol = regOn ? '#4ade80' : (engOn && !evOn ? '#f59e0b' : '#38bdf8');
+      const whOn = evOn || engOn || regOn;
+      setLine('fGbWhL', whOn, regOn ? 'rev' : 'fwd', whCol);
+      setLine('fGbWhR', whOn, regOn ? 'rev' : 'fwd', whCol);
+      const node = document.getElementById('fGbNode');
+      if (node) node.setAttribute('stroke', whOn ? whCol : '#64748b');
+
+      const setLamp = (id, state) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.className = 'tpms-car-light' + (state === 2 ? ' on' : (state === 1 ? ' dim' : ''));
+      };
+      const beamOn = !!(c.lowBeam || c.highBeam || c.posLight);
+      setLamp('clTopDrl', beamOn ? 2 : (c.ready ? 1 : 0));
+      setLamp('clTopTail', beamOn ? 2 : 0);
+      setLamp('clTopBrake', Number(c.brakePedal || 0) > 2 ? 2 : 0);
+      setLamp('clTopTurnL', c.turnLeft ? 2 : 0);
+      setLamp('clTopTurnR', c.turnRight ? 2 : 0);
+    }
+  });
+
+  window.ClusterLeftSlot.register('media', {
+    mount(host) {
+      host.innerHTML = ''
+        + '<div class="slot-panel">'
+        + '  <div class="media-top">'
+        + '    <div class="media-art">'
+        + '      <img id="mediaArtImg" alt="">'
+        + '      <svg id="mediaArtSvg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="1.8" stroke-linecap="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>'
+        + '    </div>'
+        + '    <div class="media-meta">'
+        + '      <div class="media-src"><span id="mediaDot" class="media-dot"></span><span id="mediaSrc">车机媒体</span></div>'
+        + '      <div id="mediaTitle" class="media-title">未播放媒体</div>'
+        + '      <div id="mediaArtist" class="media-artist">等待车机媒体会话</div>'
+        + '    </div>'
+        + '  </div>'
+        + '  <div class="media-prog-wrap">'
+        + '    <div class="media-prog-track"><div id="mediaProgFill" class="media-prog-fill"></div></div>'
+        + '    <div class="media-times"><span id="mediaPos">00:00</span><span id="mediaDur">00:00</span></div>'
+        + '  </div>'
+        + '  <div class="media-lyric-box">'
+        + '    <div id="mediaLyric" class="media-lyric-cur">等待歌词推送...</div>'
+        + '    <div id="mediaLyricHint" class="media-lyric-sub">支持 QQ音乐 / 网易云 / 酷狗 / 蓝牙媒体会话</div>'
+        + '  </div>'
+        + '</div>';
+    },
+    update(d) {
+      const m = d && d.media;
+      if (!m) return;
+      const fmt = ms => {
+        const s = Math.max(0, Math.floor(Number(ms || 0) / 1000));
+        return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+      };
+      const t = document.getElementById('mediaTitle');
+      const a = document.getElementById('mediaArtist');
+      const src = document.getElementById('mediaSrc');
+      const dot = document.getElementById('mediaDot');
+      const lyr = document.getElementById('mediaLyric');
+      const hint = document.getElementById('mediaLyricHint');
+      const img = document.getElementById('mediaArtImg');
+      const svg = document.getElementById('mediaArtSvg');
+      const fill = document.getElementById('mediaProgFill');
+      const posEl = document.getElementById('mediaPos');
+      const durEl = document.getElementById('mediaDur');
+      if (t) t.textContent = m.title || '未播放媒体';
+      if (a) a.textContent = m.artist || (m.album || '等待车机媒体会话');
+      if (src) src.textContent = (m.source || '车机媒体') + (m.playing ? ' · 播放中' : ' · 已暂停');
+      if (dot) dot.className = 'media-dot' + (m.playing ? ' play' : '');
+      if (lyr) lyr.textContent = m.lyric || (m.playing ? '正在播放 · 未收到歌词推送' : '已暂停播放');
+      if (hint) hint.textContent = m.album ? ('专辑 · ' + m.album) : 'MediaSession 只读同步';
+      if (img && svg) {
+        if (m.art && m.art.indexOf('data:image') === 0) {
+          if (img.getAttribute('src') !== m.art) img.src = m.art;
+          img.classList.add('show'); svg.style.display = 'none';
+        } else {
+          img.classList.remove('show'); svg.style.display = 'block';
+        }
+      }
+      const dur = Number(m.durMs || 0), pos = Number(m.posMs || 0);
+      if (fill) fill.style.width = dur > 0 ? Math.min(100, (pos / dur) * 100).toFixed(1) + '%' : '0%';
+      if (posEl) posEl.textContent = fmt(pos);
+      if (durEl) durEl.textContent = fmt(dur);
+    }
+  });
+
+  window.ClusterLeftSlot.register('nav_pip', {
+    mount(host) {
+      host.innerHTML = ''
+        + '<div class="slot-panel">'
+        + '  <div class="slot-kicker" style="display:flex;justify-content:space-between;align-items:center;">'
+        + '    <span>NAV · 高德实时引导</span>'
+        + '    <span id="navLimitBadge" style="display:none;padding:1px 6px;border-radius:99px;border:1.5px solid #e5484d;color:#eef1f5;font-size:11px;font-weight:700;">60</span>'
+        + '  </div>'
+        + '  <div style="display:flex;align-items:center;gap:12px;margin-top:4px;">'
+        + '    <div id="navIconBox" style="width:52px;height:52px;border-radius:12px;background:#12171e;border:1px solid rgba(56,189,248,0.35);display:flex;align-items:center;justify-content:center;color:#38bdf8;font-size:28px;font-weight:800;flex-shrink:0;">↑</div>'
+        + '    <div style="min-width:0;flex:1;">'
+        + '      <div id="navDist" class="slot-big" style="font-size:28px;line-height:1.1;">等待导航</div>'
+        + '      <div id="navRoad" class="slot-sub" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">高德标准广播 · 免Root只读</div>'
+        + '    </div>'
+        + '  </div>'
+        + '  <div id="navMeta" style="font-size:12px;color:#9aa3b0;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">启动高德地图导航后自动同步路口与限速</div>'
+        + '  <div class="slot-box" style="margin-top:8px;position:relative;overflow:hidden;padding:0;display:flex;align-items:center;justify-content:center;">'
+        + '    <img id="navPipImg" alt="" style="display:none;width:100%;height:100%;object-fit:cover;">'
+        + '    <span id="navPipHint" style="font-size:12px;color:#687280;">TBT 诱导已就绪 · 支持小窗画面流</span>'
+        + '  </div>'
+        + '</div>';
+    },
+    update(d) {
+      const n = d && d.nav;
+      if (!n) return;
+      const distEl = document.getElementById('navDist');
+      const roadEl = document.getElementById('navRoad');
+      const metaEl = document.getElementById('navMeta');
+      const iconEl = document.getElementById('navIconBox');
+      const limEl = document.getElementById('navLimitBadge');
+      const pipImg = document.getElementById('navPipImg');
+      const pipHint = document.getElementById('navPipHint');
+      const fmtDis = m => m >= 1000 ? (m / 1000).toFixed(1) + ' km' : (Math.max(0, Math.round(m)) + ' m');
+      const fmtEta = sec => {
+        const min = Math.max(1, Math.round(sec / 60));
+        return min >= 60 ? Math.floor(min / 60) + '小时' + (min % 60) + '分' : min + ' 分钟';
+      };
+      const iconMap = { 2: '↰', 3: '↱', 4: '↖', 5: '↗', 6: '↙', 7: '↘', 8: '↶', 9: '↑', 11: '⟳', 12: '⟳', 15: '⚑', 16: '⛟' };
+      if (n.active) {
+        if (iconEl) iconEl.textContent = iconMap[n.icon] || '↑';
+        if (distEl) distEl.textContent = n.segRemainM > 0 ? fmtDis(n.segRemainM) : '直行';
+        if (roadEl) roadEl.textContent = n.nextRoad ? ('进入 ' + n.nextRoad) : (n.road || '导航进行中');
+        if (metaEl) {
+          const parts = [];
+          if (n.road) parts.push('当前 ' + n.road);
+          if (n.routeRemainM > 0) parts.push('余 ' + fmtDis(n.routeRemainM));
+          if (n.routeRemainSec > 0) parts.push('约 ' + fmtEta(n.routeRemainSec));
+          metaEl.textContent = parts.join(' · ') || '高德实时导航同步中';
+        }
+      } else {
+        if (iconEl) iconEl.textContent = '↑';
+        if (distEl) distEl.textContent = '等待导航';
+        if (roadEl) roadEl.textContent = '高德标准广播 · 免Root只读';
+        if (metaEl) metaEl.textContent = '启动高德地图导航后自动同步路口与限速';
+      }
+      if (limEl) {
+        if (n.limitSpd > 0) { limEl.style.display = 'inline-block'; limEl.textContent = '限速 ' + n.limitSpd; }
+        else { limEl.style.display = 'none'; }
+      }
+      if (pipImg && pipHint) {
+        if (n.pip && (n.pip.indexOf('data:image') === 0 || n.pip.indexOf('http') === 0)) {
+          pipImg.src = n.pip; pipImg.style.display = 'block'; pipHint.style.display = 'none';
+        } else {
+          pipImg.style.display = 'none'; pipHint.style.display = 'inline';
+        }
+      }
+    }
+  });
+
+  window.ClusterLeftSlot.switchTo('tpms_flow');
+
+  /* ==================== 4. LIVE DATA UPDATE ==================== */
+  function updateClock() {
+    const now = new Date();
+    document.getElementById('clockVal').textContent =
+      String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+  }
+  updateClock();
+  setInterval(updateClock, 1000);
+
+  let selfTesting = false;
+  let bsHideTimer = null;
+
+  window.ClusterBlindSpot = {
+    show(side, label, triggerText) {
+      const box = document.getElementById('blindSpotOverlay');
+      if (!box) return;
+      if (bsHideTimer) { clearTimeout(bsHideTimer); bsHideTimer = null; }
+      box.className = 'blindspot-overlay on' + (side === 'right' ? ' side-right' : '');
+      document.getElementById('bsTitle').textContent = label || '盲区影像';
+      document.getElementById('bsTriggerTxt').textContent = '触发源：' + (triggerText || '手动');
+    },
+    setFrame(urlOrDataUri) {
+      const img = document.getElementById('bsFeedImg');
+      const st = document.getElementById('bsStatus');
+      if (!img || !st) return;
+      if (urlOrDataUri) {
+        img.src = urlOrDataUri; img.style.display = 'block'; st.style.display = 'none';
+      } else {
+        img.style.display = 'none'; st.style.display = 'inline';
+      }
+    },
+    hide(delayMs) {
+      const box = document.getElementById('blindSpotOverlay');
+      if (!box) return;
+      if (bsHideTimer) clearTimeout(bsHideTimer);
+      if (delayMs > 0) {
+        bsHideTimer = setTimeout(() => { box.className = 'blindspot-overlay'; bsHideTimer = null; }, delayMs);
+      } else {
+        box.className = 'blindspot-overlay';
+      }
+    }
+  };
+
+  window.runSelfTest = function() {
+    if (selfTesting) return;
+    selfTesting = true;
+    const sweep = (t) => {
+      const pwrDeg = 145 + 150 * t;
+      const spd = 210 * t;
+      const rpm = 6000 * t;
+      document.getElementById('needlePwr').setAttribute('transform', 'rotate(' + pwrDeg.toFixed(1) + ' 646 278)');
+      document.getElementById('arcPwrLive').setAttribute('d', arcPath(646, 278, 158, 175, pwrDeg));
+      document.getElementById('needleSpd').setAttribute('transform', 'rotate(' + (150 + (spd / 210) * 240).toFixed(1) + ' 960 266)');
+      document.getElementById('arcSpdLive').setAttribute('d', arcPath(960, 266, 186, 150, 150 + (spd / 210) * 240));
+      document.getElementById('needleRpm').setAttribute('transform', 'rotate(' + (35 - (rpm / 1000) * 25).toFixed(1) + ' 1274 278)');
+      document.getElementById('arcRpmLive').setAttribute('d', arcPath(1274, 278, 158, 35, 35 - (rpm / 1000) * 25));
+    };
+    sweep(1);
+    setTimeout(() => sweep(0), 680);
+    setTimeout(() => {
+      selfTesting = false;
+      if (lastPayload) window.onData(lastPayload);
+    }, 1360);
+  };
+
+  window.onData = function(d) {
+    lastPayload = d;
+    if (selfTesting) return;
+    const c = d.core || {};
+    const cfg = d.clusterCfg || {};
+
+    const nightOn = cfg.nightAutoDim !== false && (!!c.lowBeam || !!c.posLight);
+    root.classList.toggle('night-dim', nightOn);
+
+    if (cfg.blindSpotEnabled) {
+      const leverNow = c.gearLever || (c.gearDisplay || 'P');
+      if (cfg.bsHazard && c.turnLeft && c.turnRight) window.ClusterBlindSpot.show('left', '双侧盲区影像', '双闪灯');
+      else if (cfg.bsLeftTurn && c.turnLeft) window.ClusterBlindSpot.show('left', '左侧盲区影像', '左转向灯');
+      else if (cfg.bsRightTurn && c.turnRight) window.ClusterBlindSpot.show('right', '右侧盲区影像', '右转向灯');
+      else if (cfg.bsReverse && leverNow === 'R') window.ClusterBlindSpot.show('left', '倒车后视影像', 'R 倒挡');
+      else window.ClusterBlindSpot.hide(Math.max(0, Number(cfg.bsDelaySec || 0)) * 1000);
+    } else {
+      window.ClusterBlindSpot.hide(0);
+    }
+
+    if (d.leftSlot && slotRegistry[d.leftSlot] && d.leftSlot !== activeSlotId) {
+      window.ClusterLeftSlot.switchTo(d.leftSlot);
+    }
+
+    // 1) Left Dial: Non-linear Power (-50..200 kW) + SOC + EV Range
+    const pwr = Number(c.totalDrivePower || 0);
+    const pwrDeg = pwrToDeg(pwr);
+    document.getElementById('needlePwr').setAttribute('transform', 'rotate(' + pwrDeg.toFixed(1) + ' 646 278)');
+    const arcPwr = document.getElementById('arcPwrLive');
+    arcPwr.setAttribute('d', arcPath(646, 278, 158, 175, pwrDeg));
+    arcPwr.setAttribute('stroke', pwr < -1 ? '#22c55e' : (pwr >= 160 ? '#f59e0b' : '#38bdf8'));
+    const pwrNum = document.getElementById('leftPwrNum');
+    pwrNum.textContent = String(Math.round(pwr));
+    pwrNum.setAttribute('fill', pwr < -1 ? '#4ade80' : (pwr >= 160 ? '#f59e0b' : '#eef1f5'));
+
+    const soc = Math.max(0, Math.min(100, Number(c.soc != null ? c.soc : 0)));
+    document.getElementById('leftSocVal').textContent = Math.round(soc);
+    const battFill = document.getElementById('battIconFill');
+    battFill.setAttribute('width', Math.max(2, soc * 0.47).toFixed(1));
+    battFill.setAttribute('fill', soc < 15 ? '#f59e0b' : '#22c55e');
+    document.getElementById('leftEvRange').textContent = (c.evRangeKm != null && c.evRangeKm > 0) ? String(Math.round(c.evRangeKm)) : '--';
+
+    // 2) Center Dial: Speed (0..210 km/h) + PRND / D1-D3
+    const spd = Math.max(0, Number(c.speedKmh != null ? c.speedKmh : (c.speedRaw || 0)));
+    const spdClamped = Math.min(210, spd);
+    const spdDeg = 150 + (spdClamped / 210) * 240;
+    document.getElementById('needleSpd').setAttribute('transform', 'rotate(' + spdDeg.toFixed(1) + ' 960 266)');
+    const arcSpd = document.getElementById('arcSpdLive');
+    arcSpd.setAttribute('d', arcPath(960, 266, 186, 150, spdDeg));
+    arcSpd.setAttribute('stroke', spd >= 180 ? '#e5484d' : '#eef1f5');
+    const spdEl = document.getElementById('centerSpeed');
+    spdEl.textContent = String(Math.round(spd));
+    spdEl.setAttribute('fill', spd >= 180 ? '#e5484d' : '#f8fafc');
+
+    const disp = c.gearDisplay || 'P';
+    const lever = c.gearLever || (disp.startsWith('D') ? 'D' : disp.startsWith('M') ? 'D' : disp);
+    const gMap = { P: 'gP', R: 'gR', N: 'gN', D: 'gD' };
+    for (const k in gMap) {
+      const n = document.getElementById(gMap[k]);
+      const active = (k === lever) || (k === 'D' && (lever === 'M' || disp.startsWith('D') || disp.startsWith('M')));
+      const isDht = k === 'D' && active && (disp.startsWith('D') || disp.startsWith('M'));
+      n.className = 'prnd-item' + (active ? ' on' : '') + (isDht ? ' dht' : '');
+      if (k === 'D') n.textContent = isDht ? disp : 'D';
+    }
+
+    document.getElementById('ambientTempVal').textContent = c.ambientTemp != null ? Math.round(Number(c.ambientTemp)) + '°' : '--';
+
+    // 3) Right Dial: Engine RPM (0..6000) + Fuel % + Fuel Range
+    const rpm = Math.max(0, Number(c.engineRpm || 0));
+    const rpmK = Math.min(6.0, rpm / 1000.0);
+    const rpmDeg = 35 - rpmK * 25;
+    document.getElementById('needleRpm').setAttribute('transform', 'rotate(' + rpmDeg.toFixed(1) + ' 1274 278)');
+    const arcRpm = document.getElementById('arcRpmLive');
+    arcRpm.setAttribute('d', arcPath(1274, 278, 158, 35, rpmDeg));
+    const rpmNum = document.getElementById('rightRpmNum');
+    rpmNum.textContent = String(Math.round(rpm));
+    rpmNum.setAttribute('fill', rpm >= 5000 ? '#e5484d' : '#eef1f5');
+
+    const fuelPct = Math.max(0, Math.min(100, Number(c.fuelPct != null ? c.fuelPct : 0)));
+    document.getElementById('rightFuelVal').textContent = c.fuelPct != null ? String(Math.round(fuelPct)) : '--';
+    const fuelH = Math.max(2, (fuelPct / 100) * 24);
+    const fuelFill = document.getElementById('fuelIconFill');
+    fuelFill.setAttribute('y', (28 - fuelH).toFixed(1));
+    fuelFill.setAttribute('height', fuelH.toFixed(1));
+    fuelFill.setAttribute('fill', fuelPct < 15 ? '#f59e0b' : '#22c55e');
+    document.getElementById('rightFuelRange').textContent = (c.fuelRangeKm != null && c.fuelRangeKm > 0) ? String(Math.round(c.fuelRangeKm)) : '--';
+
+    // 4) Right Wing: 4 Semantic Drive Modes + Dual Consumption + Total Range
+    const dm = (c.driveMode || 'smart').toLowerCase();
+    document.getElementById('dmSmart').className = 'mode-item' + (dm === 'smart' ? ' on-smart' : '');
+    document.getElementById('dmEv').className    = 'mode-item' + (dm === 'ev'    ? ' on-ev'    : '');
+    document.getElementById('dmRange').className = 'mode-item' + (dm === 'range' ? ' on-range' : '');
+    document.getElementById('dmSport').className = 'mode-item' + (dm === 'sport' ? ' on-sport' : '');
+
+    const crl = c.consRangeLabel || '近50km';
+    const eLbl = document.getElementById('avgElecLbl');
+    const fLbl = document.getElementById('avgFuelLbl');
+    if (eLbl) eLbl.textContent = '平均电耗 (' + crl + ')';
+    if (fLbl) fLbl.textContent = '平均油耗 (' + crl + ')';
+    document.getElementById('avgElecVal').textContent = (c.avgElecCons != null && Number(c.avgElecCons) > 0) ? Number(c.avgElecCons).toFixed(1) : '--';
+    document.getElementById('avgFuelVal').textContent = (c.avgFuelCons != null && Number(c.avgFuelCons) > 0) ? Number(c.avgFuelCons).toFixed(1) : '--';
+    document.getElementById('totalRangeVal').textContent = (c.totalRangeKm != null && c.totalRangeKm > 0) ? String(Math.round(c.totalRangeKm)) : '--';
+
+    if (activeSlotId && slotRegistry[activeSlotId] && slotRegistry[activeSlotId].update) {
+      slotRegistry[activeSlotId].update(d);
+    }
+  };
+
+  window.setTestPattern = function(on) {
+    const tp = document.getElementById('testPattern');
+    tp.classList.toggle('on', !!on);
+    document.getElementById('tpDims').textContent = window.innerWidth + ' × ' + window.innerHeight + ' · QNX dpy-2 z=5';
+  };
+
+  if (!window.G733Bridge && !window.__PREVIEW_PUSH__) {
+    setInterval(() => {
+      fetch('/json').then(r => r.ok ? r.json() : null).then(d => { if (d) window.onData(d); }).catch(() => {});
+    }, 300);
+  }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,24 @@
+# Local Android SDK / build tools & signing keys (must be supplied locally)
+tools/
+*.jks
+*.keystore
+
+# Build outputs & packaged APKs (distribute via GitHub Releases)
+build/
+dist/
+*.apk
+
+# Local design references, private screenshots & scratch notes
+ref_clusters/
+PROJECT_CHECKPOINT.md
+dev/bg/
+dev/themes/
+dev/cluster_config.json
+
+# OS / IDE / Python artifacts
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

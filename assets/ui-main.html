@@ -1,0 +1,1707 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+<title>银河 L6 · 3DHT 能量中心</title>
+<style>
+  :root {
+    --bg: #0a0d10;
+    --stage: #0e1216;
+    --surface: #13171c;
+    --raised: #1b2027;
+    --hairline: rgba(238, 242, 247, 0.08);
+    --hairline-hi: rgba(238, 242, 247, 0.14);
+    --text-1: #eef1f5;
+    --text-2: #9ba4b0;
+    --text-3: #687280;
+    --ev: #38bdf8;
+    --fuel: #e5a024;
+    --regen: #34c77b;
+    --danger: #e5484d;
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    background: var(--bg); color: var(--text-1);
+    font-family: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+    line-break: strict;
+    overflow: hidden;
+  }
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(238, 242, 247, 0.14); border-radius: 3px; }
+
+  .shell { display: flex; flex-direction: column; width: 100%; height: 100%; }
+
+  /* 76px Quiet Top Navigation */
+  .topbar {
+    height: 76px; padding: 0 32px;
+    display: flex; align-items: center; justify-content: space-between;
+    background: var(--bg); border-bottom: 1px solid var(--hairline);
+    flex-shrink: 0;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand-mark {
+    width: 32px; height: 32px; border-radius: 8px;
+    background: var(--raised); border: 1px solid var(--hairline-hi);
+    display: flex; align-items: center; justify-content: center; color: var(--text-1);
+  }
+  .brand-name { font-size: 20px; font-weight: 600; letter-spacing: -0.01em; }
+  .brand-sep { width: 1px; height: 16px; background: var(--hairline-hi); margin: 0 4px; }
+  .conn-meta { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--text-3); }
+  .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--regen); }
+  .status-dot.warn { background: var(--fuel); }
+
+  .nav { display: flex; align-items: center; gap: 8px; }
+  .nav-btn {
+    height: 44px; padding: 0 20px; border-radius: 10px;
+    background: transparent; border: 1px solid transparent;
+    color: var(--text-2); font-size: 16px; font-weight: 500;
+    display: inline-flex; align-items: center; gap: 8px;
+    cursor: pointer; white-space: nowrap;
+    transition: background-color 150ms var(--ease), color 150ms var(--ease), border-color 150ms var(--ease);
+  }
+  .nav-btn svg { width: 18px; height: 18px; color: var(--text-3); flex-shrink: 0; }
+  .nav-btn:hover { background: rgba(238,242,247,0.04); color: var(--text-1); }
+  .nav-btn.active {
+    background: var(--raised); color: var(--text-1);
+    border-color: var(--hairline-hi);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.08);
+  }
+  .nav-btn.active svg { color: var(--text-1); }
+
+  .viewport { flex: 1; min-height: 0; position: relative; overflow: hidden; }
+  .page { display: none; width: 100%; height: 100%; padding: 24px 32px 28px; }
+  .page.active { display: flex; flex-direction: column; }
+
+  /* ==================== PAGE 1: SINGLE-SCREEN ENERGY CENTER ==================== */
+  #page-energy { gap: 20px; overflow: hidden; }
+
+  /* Zone A: Primary Instrument Bar */
+  .inst-bar { display: grid; grid-template-columns: 1.25fr 1fr 1.25fr; gap: 16px; flex-shrink: 0; }
+  .inst-card {
+    background: var(--surface); border: 1px solid var(--hairline);
+    border-radius: 16px; padding: 20px 24px;
+    display: flex; flex-direction: column; justify-content: space-between;
+    height: 224px;
+  }
+  .inst-head { display: flex; align-items: center; justify-content: space-between; font-size: 14px; font-weight: 500; color: var(--text-2); }
+  .inst-head-right { font-family: ui-monospace, Consolas, monospace; font-size: 13px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+  .inst-val-line { display: flex; align-items: baseline; gap: 10px; }
+  .inst-big { font-size: 72px; font-weight: 600; line-height: 1; letter-spacing: -0.025em; color: var(--text-1); font-variant-numeric: tabular-nums; }
+  .inst-unit { font-size: 16px; font-weight: 500; color: var(--text-3); }
+
+  .tick-scale { position: relative; width: 100%; height: 28px; margin-top: 8px; }
+  .tick-track { position: absolute; left: 0; right: 0; top: 0; height: 6px; background: var(--raised); border-radius: 3px; overflow: hidden; }
+  .tick-fill { height: 100%; width: 0%; background: var(--text-1); transition: width 140ms var(--ease), background-color 180ms var(--ease); }
+  .tick-fill.redline { background: var(--danger); }
+  .tick-fill.ev-bar { background: var(--ev); }
+  .tick-marks {
+    position: absolute; left: 0; right: 0; top: 10px;
+    display: flex; justify-content: space-between;
+    font-family: ui-monospace, Consolas, monospace; font-size: 11px; color: var(--text-3);
+    font-variant-numeric: tabular-nums;
+  }
+  .tick-marks span { position: relative; padding-top: 6px; }
+  .tick-marks span::before { content: ""; position: absolute; top: 0; left: 50%; width: 1px; height: 4px; background: var(--hairline-hi); }
+  .tick-marks span.red { color: var(--danger); }
+
+  .gear-center { align-items: center; text-align: center; }
+  .gear-center .inst-head { width: 100%; }
+  .gear-readout { font-size: 84px; font-weight: 600; line-height: 0.95; letter-spacing: -0.03em; color: var(--text-1); font-variant-numeric: tabular-nums; }
+  .dht-steps { width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
+  .dht-step {
+    height: 28px; border-radius: 6px; background: var(--raised); border: 1px solid var(--hairline);
+    display: flex; align-items: center; justify-content: center;
+    font-family: ui-monospace, Consolas, monospace; font-size: 13px; font-weight: 500; color: var(--text-3);
+    transition: background-color 150ms var(--ease), color 150ms var(--ease), border-color 150ms var(--ease);
+  }
+  .dht-step.on { background: var(--text-1); color: #0a0d10; border-color: var(--text-1); font-weight: 600; }
+
+  /* Zone B: Hero 3D Dynamic Stage (P Horizontal <-> Drive Vertical with Road Motion) */
+  .stage-card {
+    flex: 1; min-height: 0;
+    background: var(--stage); border: 1px solid var(--hairline);
+    border-radius: 20px; position: relative; overflow: hidden;
+  }
+  .stage-topbar {
+    position: absolute; top: 20px; left: 24px; right: 24px; z-index: 10;
+    display: flex; align-items: center; justify-content: space-between; pointer-events: none;
+  }
+  .flow-state {
+    display: inline-flex; align-items: center; gap: 10px;
+    padding: 8px 16px; border-radius: 8px;
+    background: rgba(10, 13, 16, 0.84); border: 1px solid var(--hairline-hi);
+    font-size: 16px; font-weight: 500; color: var(--text-1);
+  }
+  .flow-state-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--text-3); }
+  .flow-state.ev .flow-state-dot { background: var(--ev); }
+  .flow-state.fuel .flow-state-dot { background: var(--fuel); }
+  .flow-state.regen .flow-state-dot { background: var(--regen); }
+
+  .stage-legend {
+    display: flex; align-items: center; gap: 20px;
+    padding: 8px 16px; border-radius: 8px;
+    background: rgba(10, 13, 16, 0.72); border: 1px solid var(--hairline);
+    font-size: 13px; color: var(--text-2);
+  }
+  .leg-item { display: inline-flex; align-items: center; gap: 6px; }
+  .leg-swatch { width: 10px; height: 3px; border-radius: 2px; }
+
+  /* Layer 1: Perspective Road Motion Layer (visible in Drive/Reverse) */
+  .road-stage {
+    position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 1;
+    display: flex; align-items: center; justify-content: center;
+    perspective: 1200px; pointer-events: none;
+    opacity: 0; transition: opacity 500ms var(--ease);
+  }
+  .stage-card.is-driving .road-stage { opacity: 1; }
+  .road-plane {
+    width: 680px; height: 1100px;
+    transform: rotateX(18deg);
+    position: relative;
+    -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 18%, #000 82%, transparent 100%);
+    mask-image: linear-gradient(180deg, transparent 0%, #000 18%, #000 82%, transparent 100%);
+  }
+  .road-lane-l, .road-lane-r {
+    position: absolute; top: 0; bottom: 0; width: 2px;
+    background-image: repeating-linear-gradient(
+      to bottom,
+      rgba(238, 242, 247, 0.22) 0px,
+      rgba(238, 242, 247, 0.22) 28px,
+      transparent 28px,
+      transparent 76px
+    );
+    background-size: 2px 76px;
+  }
+  .road-lane-l { left: 96px; }
+  .road-lane-r { right: 96px; }
+  .road-ticks-l, .road-ticks-r {
+    position: absolute; top: 0; bottom: 0; width: 14px;
+    background-image: repeating-linear-gradient(
+      to bottom,
+      rgba(238, 242, 247, 0.09) 0px,
+      rgba(238, 242, 247, 0.09) 1px,
+      transparent 1px,
+      transparent 38px
+    );
+    background-size: 14px 38px;
+  }
+  .road-ticks-l { left: 68px; }
+  .road-ticks-r { right: 68px; }
+
+  .road-plane.move-fwd .road-lane-l,
+  .road-plane.move-fwd .road-lane-r,
+  .road-plane.move-fwd .road-ticks-l,
+  .road-plane.move-fwd .road-ticks-r {
+    animation: roadScrollDown var(--road-dur, 1.4s) linear infinite;
+  }
+  .road-plane.move-rev .road-lane-l,
+  .road-plane.move-rev .road-lane-r,
+  .road-plane.move-rev .road-ticks-l,
+  .road-plane.move-rev .road-ticks-r {
+    animation: roadScrollUp var(--road-dur, 2.2s) linear infinite;
+  }
+  .road-plane.paused .road-lane-l,
+  .road-plane.paused .road-lane-r,
+  .road-plane.paused .road-ticks-l,
+  .road-plane.paused .road-ticks-r {
+    animation-play-state: paused;
+  }
+  @keyframes roadScrollDown { from { background-position-y: 0; } to { background-position-y: 76px; } }
+  @keyframes roadScrollUp { from { background-position-y: 76px; } to { background-position-y: 0; } }
+
+  /* Layer 2: True 3D Baked Dawn White Galaxy L6 (17-frame P 3/4 <-> D/R Top-Down + Live Lights + 3DHT Flow) */
+  .stage-canvas {
+    position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 3;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .car-rig {
+    position: relative; width: 960px; height: 720px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .l6-rot-img {
+    position: absolute; left: 50%; top: 50%;
+    width: 920px; height: 690px;
+    margin-left: -460px; margin-top: -345px;
+    object-fit: contain; pointer-events: none;
+    transition: opacity 220ms var(--ease);
+  }
+  .l6-top-stack {
+    position: absolute; left: 50%; top: 50%;
+    width: 396px; height: 704px;
+    margin-left: -198px; margin-top: -352px;
+    opacity: 0; pointer-events: none;
+    transition: opacity 260ms var(--ease);
+  }
+  .stage-card.top-locked .l6-rot-img { opacity: 0; }
+  .stage-card.top-locked .l6-top-stack { opacity: 1; }
+  .l6-top-layer {
+    position: absolute; top: 0; right: 0; bottom: 0; left: 0;
+    width: 100%; height: 100%; object-fit: contain; pointer-events: none;
+  }
+  .l6-light-layer { opacity: 0; transition: opacity 140ms ease; }
+  .l6-light-layer.on { opacity: 1; }
+  .l6-light-layer.dim { opacity: 0.55; }
+  .chassis-svg {
+    position: absolute; top: 0; right: 0; bottom: 0; left: 0;
+    width: 100%; height: 100%; overflow: visible;
+  }
+
+  /* Precision Energy Conduits — ALL converge cleanly at 3DHT Gearbox (322, 288) */
+  .conduit-rail { fill: none; stroke: rgba(238, 242, 247, 0.10); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+  .conduit-flow {
+    fill: none; stroke-width: 5.5; stroke-linecap: round; stroke-linejoin: round;
+    stroke-dasharray: 16 14; opacity: 0;
+    transition: opacity 220ms var(--ease);
+  }
+  .conduit-flow.on { opacity: 0.96; }
+  .conduit-flow.fwd { animation: flowFwd 0.7s linear infinite; }
+  .conduit-flow.rev { animation: flowRev 0.7s linear infinite; }
+  .conduit-flow.ev { stroke: var(--ev); }
+  .conduit-flow.fuel { stroke: var(--fuel); }
+  .conduit-flow.regen { stroke: var(--regen); }
+  @keyframes flowFwd { from { stroke-dashoffset: 30; } to { stroke-dashoffset: 0; } }
+  @keyframes flowRev { from { stroke-dashoffset: 0; } to { stroke-dashoffset: 30; } }
+
+  /* 3DHT Central Hub Ring */
+  .hub-ring { fill: rgba(14, 18, 22, 0.55); stroke: rgba(238, 242, 247, 0.28); stroke-width: 2; transition: stroke 200ms var(--ease); }
+  .hub-ring.ev { stroke: var(--ev); }
+  .hub-ring.fuel { stroke: var(--fuel); }
+  .hub-ring.regen { stroke: var(--regen); }
+  .hub-core { fill: rgba(238, 242, 247, 0.45); transition: fill 200ms var(--ease); }
+  .hub-core.ev { fill: var(--ev); }
+  .hub-core.fuel { fill: var(--fuel); }
+  .hub-core.regen { fill: var(--regen); }
+
+  /* Subtle Headlight (D) & Reverse Arc (R) directional cues attached to car coordinates */
+  .cue-fwd, .cue-rev { opacity: 0; transition: opacity 380ms var(--ease); }
+  .stage-card.dir-fwd .cue-fwd { opacity: 1; }
+  .stage-card.dir-rev .cue-rev { opacity: 1; }
+  .rev-arc { fill: none; stroke: rgba(238, 242, 247, 0.28); stroke-width: 2; stroke-dasharray: 8 6; }
+  .rev-arc.inner { stroke: rgba(229, 160, 36, 0.5); stroke-dasharray: none; }
+
+  /* Layer 3: Upright Non-Rotating TPMS & Battery Readout Badges (Smoothly glide with P <-> Drive) */
+  .upright-layer { position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 6; pointer-events: none; }
+  .wheel-card {
+    position: absolute; width: 176px; padding: 8px 12px; border-radius: 8px;
+    background: rgba(10, 13, 16, 0.84); border: 1px solid var(--hairline-hi);
+    transition: left 720ms var(--ease), top 720ms var(--ease);
+  }
+  .wc-lbl { font-size: 12px; color: var(--text-3); display: block; }
+  .wc-val { font-size: 15px; font-weight: 600; color: var(--text-1); font-family: ui-monospace, Consolas, monospace; font-variant-numeric: tabular-nums; margin-top: 2px; display: block; }
+
+  /* Parked (Horizontal, facing left — LHD driver on bottom): FR top-left, FL bottom-left, RR top-right, RL bottom-right */
+  .wc-fr { left: 379px; top: 224px; }
+  .wc-fl { left: 379px; top: 816px; }
+  .wc-rr { left: 816px; top: 224px; }
+  .wc-rl { left: 816px; top: 816px; }
+
+  /* Driving (Vertical, rotateZ 90deg CW, facing up): each card orbits clockwise with its physical wheel */
+  .stage-card.is-driving .wc-fl { left: 240px; top: 354px; }
+  .stage-card.is-driving .wc-fr { left: 960px; top: 354px; }
+  .stage-card.is-driving .wc-rl { left: 240px; top: 686px; }
+  .stage-card.is-driving .wc-rr { left: 960px; top: 686px; }
+
+  /* Upright Battery Telemetry Chip */
+  .batt-chip {
+    position: absolute; left: 50%; top: 50%;
+    transform: translate(32px, -30px);
+    width: 156px; padding: 8px 12px; border-radius: 8px; text-align: center;
+    background: rgba(10, 13, 16, 0.86); border: 1px solid var(--hairline-hi);
+    transition: transform 720ms var(--ease);
+  }
+  .stage-card.is-driving .batt-chip {
+    transform: translate(-78px, 48px);
+  }
+  .bc-soc { font-size: 19px; font-weight: 600; color: var(--text-1); font-family: ui-monospace, Consolas, monospace; }
+  .bc-vi { font-size: 12px; color: var(--text-2); font-family: ui-monospace, Consolas, monospace; margin-top: 2px; }
+
+  .stage-bottombar {
+    position: absolute; bottom: 16px; left: 24px; right: 24px; z-index: 10;
+    display: flex; align-items: center; justify-content: space-between;
+    font-family: ui-monospace, Consolas, monospace; font-size: 14px; color: var(--text-2);
+    font-variant-numeric: tabular-nums; pointer-events: none;
+  }
+  .stage-bottombar strong { color: var(--text-1); font-weight: 600; }
+
+  /* Zone C: Compact 2-Row Custom Metrics Strip */
+  .metrics-zone { display: flex; flex-direction: column; gap: 12px; flex-shrink: 0; }
+  .zone-head { display: flex; align-items: center; justify-content: space-between; }
+  .zone-title { font-size: 15px; font-weight: 500; color: var(--text-2); }
+  .btn-group { display: flex; gap: 8px; }
+  .btn {
+    height: 36px; padding: 0 16px; border-radius: 8px;
+    background: var(--raised); border: 1px solid var(--hairline-hi);
+    color: var(--text-1); font-size: 14px; font-weight: 500;
+    display: inline-flex; align-items: center; gap: 8px; cursor: pointer;
+    transition: background-color 140ms var(--ease), border-color 140ms var(--ease), transform 120ms var(--ease);
+  }
+  .btn svg { width: 16px; height: 16px; color: var(--text-2); }
+  .btn:active { transform: scale(0.98); }
+  .btn.primary { background: var(--text-1); color: #0a0d10; border-color: var(--text-1); }
+  .btn.primary svg { color: #0a0d10; }
+  .btn.quiet { background: transparent; border-color: var(--hairline); color: var(--text-2); }
+
+  .metrics-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .stat-card {
+    background: var(--surface); border: 1px solid var(--hairline);
+    border-radius: 12px; padding: 16px 20px;
+    display: flex; flex-direction: column; justify-content: space-between;
+    height: 112px;
+  }
+  .stat-top { display: flex; justify-content: space-between; align-items: center; }
+  .stat-lbl { font-size: 14px; color: var(--text-2); }
+  .stat-cat { font-size: 12px; color: var(--text-3); }
+  .stat-val-wrap { display: flex; align-items: baseline; gap: 6px; }
+  .stat-val { font-size: 32px; font-weight: 600; line-height: 1; color: var(--text-1); font-variant-numeric: tabular-nums; }
+  .stat-unit { font-size: 14px; color: var(--text-3); }
+
+  /* Modal Picker */
+  .modal-backdrop {
+    display: none; position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 50;
+    background: rgba(6, 8, 10, 0.72); align-items: center; justify-content: center; padding: 32px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-box {
+    width: 100%; max-width: 820px; max-height: 80%;
+    background: var(--surface); border: 1px solid var(--hairline-hi);
+    border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 16px;
+  }
+  .modal-chips { display: flex; flex-wrap: wrap; gap: 8px; overflow-y: auto; }
+  .chip {
+    height: 38px; padding: 0 14px; border-radius: 8px;
+    background: var(--bg); border: 1px solid var(--hairline);
+    color: var(--text-2); font-size: 14px; cursor: pointer;
+    display: inline-flex; align-items: center;
+  }
+  .chip.on { background: var(--raised); border-color: var(--text-1); color: var(--text-1); }
+
+  /* PAGE 2 */
+  #page-custom { gap: 16px; overflow-y: auto; }
+  .wall-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .wall-grid.cols-2 { grid-template-columns: repeat(2, 1fr); }
+  .wall-card {
+    background: var(--surface); border: 1px solid var(--hairline);
+    border-radius: 16px; padding: 24px; min-height: 148px;
+    display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .wall-val { font-size: 48px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; }
+
+  /* PAGE 3 */
+  #page-props { gap: 16px; overflow: hidden; }
+  .search-row { display: flex; gap: 12px; align-items: center; flex-shrink: 0; }
+  .search-box {
+    flex: 1; height: 44px; padding: 0 16px; border-radius: 10px;
+    background: var(--surface); border: 1px solid var(--hairline-hi);
+    color: var(--text-1); font-size: 15px; outline: none;
+  }
+  .prop-table-head {
+    display: grid; grid-template-columns: 148px 1fr 200px 56px; gap: 12px;
+    padding: 8px 16px; font-size: 13px; color: var(--text-3);
+    border-bottom: 1px solid var(--hairline); flex-shrink: 0;
+  }
+  .prop-scroll { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding-right: 4px; }
+  .prop-row {
+    display: grid; grid-template-columns: 148px 1fr 200px 56px; gap: 12px; align-items: center;
+    min-height: 44px; padding: 8px 16px; border-radius: 8px;
+    background: var(--surface); border: 1px solid var(--hairline); font-size: 14px;
+  }
+  .prop-row.changed { border-color: rgba(52, 199, 123, 0.45); background: rgba(52, 199, 123, 0.06); }
+  .prop-hex { font-family: ui-monospace, Consolas, monospace; color: var(--text-2); }
+  .prop-name { color: var(--text-1); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .prop-val { font-family: ui-monospace, Consolas, monospace; text-align: right; color: var(--text-1); font-variant-numeric: tabular-nums; }
+  .star-btn {
+    width: 36px; height: 36px; border-radius: 8px; background: transparent; border: none;
+    color: var(--text-3); display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+  }
+  .star-btn.on { color: var(--fuel); }
+
+  /* PAGE 4: CLUSTER PROJECTION & THEME MANAGER */
+  #page-cluster { gap: 18px; overflow-y: auto; }
+  .cl-hero {
+    background: var(--surface); border: 1px solid var(--hairline);
+    border-radius: 16px; padding: 20px 24px;
+    display: grid; grid-template-columns: 760px 1fr; gap: 24px; align-items: center;
+    flex-shrink: 0;
+  }
+  .cl-preview-shell {
+    position: relative; width: 760px; height: 285px;
+    border-radius: 12px; overflow: hidden;
+    background: #07090c; border: 1px solid var(--hairline-hi);
+  }
+  .cl-preview-frame {
+    position: absolute; top: 0; left: 0;
+    width: 2880px; height: 1080px; border: none;
+    transform-origin: top left; transform: scale(0.26389);
+    pointer-events: none;
+  }
+  .cl-preview-tag {
+    position: absolute; top: 10px; left: 12px; z-index: 3;
+    padding: 4px 10px; border-radius: 6px;
+    background: rgba(10, 13, 16, 0.82); border: 1px solid var(--hairline-hi);
+    font-size: 12px; color: var(--text-2); font-family: ui-monospace, Consolas, monospace;
+  }
+  .cl-hero-ctrl { display: flex; flex-direction: column; gap: 16px; }
+  .cl-hero-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .cl-theme-title { font-size: 22px; font-weight: 600; color: var(--text-1); }
+  .cl-theme-sub { font-size: 14px; color: var(--text-2); margin-top: 4px; }
+  .cl-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+
+  .theme-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .theme-card {
+    background: var(--surface); border: 1px solid var(--hairline);
+    border-radius: 14px; padding: 16px 18px;
+    display: flex; flex-direction: column; justify-content: space-between; gap: 14px;
+    transition: border-color 160ms var(--ease);
+  }
+  .theme-card.active { border-color: var(--text-1); background: #161b22; }
+  .tc-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+  .tc-name { font-size: 16px; font-weight: 600; color: var(--text-1); }
+  .tc-badge {
+    font-size: 12px; padding: 3px 8px; border-radius: 6px; flex-shrink: 0;
+    background: var(--raised); border: 1px solid var(--hairline); color: var(--text-2);
+  }
+  .theme-card.active .tc-badge { background: var(--text-1); color: #0a0d10; border-color: var(--text-1); font-weight: 600; }
+  .tc-desc { font-size: 13px; color: var(--text-2); line-height: 1.45; }
+  .tc-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .tc-ratio { font-size: 12px; color: var(--text-3); font-family: ui-monospace, Consolas, monospace; }
+
+  .cl-cfg-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .cl-panel {
+    background: var(--surface); border: 1px solid var(--hairline);
+    border-radius: 16px; padding: 20px 22px;
+    display: flex; flex-direction: column; gap: 16px;
+  }
+  .cl-sec-title { font-size: 16px; font-weight: 600; color: var(--text-1); display: flex; align-items: center; justify-content: space-between; }
+  .cl-sec-sub { font-size: 12px; font-weight: 400; color: var(--text-3); }
+  .seg-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .seg-btn {
+    height: 36px; padding: 0 14px; border-radius: 8px;
+    background: var(--bg); border: 1px solid var(--hairline);
+    color: var(--text-2); font-size: 13px; font-weight: 500; cursor: pointer;
+    transition: background-color 140ms var(--ease), color 140ms var(--ease), border-color 140ms var(--ease);
+  }
+  .seg-btn.on { background: var(--text-1); color: #0a0d10; border-color: var(--text-1); font-weight: 600; }
+  .xywh-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .num-field { display: flex; flex-direction: column; gap: 6px; }
+  .num-field label { font-size: 12px; color: var(--text-3); }
+  .num-input {
+    height: 38px; padding: 0 12px; border-radius: 8px;
+    background: var(--bg); border: 1px solid var(--hairline-hi);
+    color: var(--text-1); font-size: 14px; font-family: ui-monospace, Consolas, monospace;
+    outline: none; width: 100%;
+  }
+  .num-input:focus { border-color: var(--text-1); }
+  .mini-switch-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 6px 0; border-top: 1px solid var(--hairline);
+  }
+  .mini-switch-row:first-of-type { border-top: none; padding-top: 0; }
+  .msr-lbl { font-size: 14px; color: var(--text-1); }
+  .msr-sub { font-size: 12px; color: var(--text-3); margin-top: 2px; }
+  .lan-upload-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 10px 14px; border-radius: 10px;
+    background: var(--bg); border: 1px solid var(--hairline);
+    font-size: 13px; color: var(--text-2); font-family: ui-monospace, Consolas, monospace;
+  }
+  .cl-toast { font-size: 13px; color: var(--regen); min-height: 18px; }
+
+  /* PAGE 5: OVERLAY & SYSTEM */
+  #page-display { gap: 16px; overflow-y: auto; }
+  .ctrl-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+  .ctrl-card {
+    background: var(--surface); border: 1px solid var(--hairline);
+    border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 16px;
+  }
+  .ctrl-row { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+  .ctrl-title { font-size: 17px; font-weight: 500; color: var(--text-1); }
+  .ctrl-desc { font-size: 14px; color: var(--text-2); line-height: 1.5; margin-top: 4px; }
+  .switch {
+    width: 52px; height: 28px; border-radius: 14px; background: var(--raised);
+    border: 1px solid var(--hairline-hi); position: relative; cursor: pointer; flex-shrink: 0;
+    transition: background-color 160ms var(--ease), border-color 160ms var(--ease);
+  }
+  .switch::after {
+    content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px;
+    border-radius: 50%; background: var(--text-2);
+    transition: transform 160ms var(--ease), background-color 160ms var(--ease);
+  }
+  .switch.on { background: var(--text-1); border-color: var(--text-1); }
+  .switch.on::after { transform: translateX(24px); background: #0a0d10; }
+  .mono-panel {
+    font-family: ui-monospace, Consolas, monospace; font-size: 13px; color: var(--text-2);
+    background: var(--bg); border: 1px solid var(--hairline); border-radius: 10px;
+    padding: 14px 16px; line-height: 1.65; white-space: pre-wrap;
+  }
+
+  /* ==================== 2x AUTOMOTIVE DPI (720x892 logical -> 1440x1784 physical) ==================== */
+  body { zoom: 2; }
+  .shell { width: 100%; height: 100%; }
+
+  /* Compact 54px (=108px physical) Topbar */
+  .topbar { height: 54px; padding: 0 14px; gap: 8px; }
+  .brand { gap: 8px; min-width: 0; }
+  .brand-mark { width: 28px; height: 28px; border-radius: 7px; }
+  .brand-name { font-size: 15px; white-space: nowrap; }
+  .brand-sep, .conn-meta { display: none; }
+  .nav { gap: 4px; }
+  .nav-btn { height: 36px; padding: 0 10px; font-size: 13px; gap: 5px; border-radius: 8px; }
+  .nav-btn svg { width: 14px; height: 14px; }
+
+  .page { padding: 12px 14px 14px; }
+  #page-energy { gap: 10px; }
+
+  /* Zone A: Primary 3 Cards (128px logical = 256px physical) */
+  .inst-bar { gap: 10px; }
+  .inst-card { height: 128px; padding: 11px 13px; border-radius: 12px; }
+  .inst-head { font-size: 12px; }
+  .inst-head-right { font-size: 11px; }
+  .inst-big { font-size: 44px; }
+  .inst-unit { font-size: 13px; }
+  .tick-scale { height: 22px; margin-top: 4px; }
+  .tick-marks { font-size: 9px; top: 8px; }
+  .gear-readout { font-size: 52px; }
+  .dht-steps { gap: 5px; margin-top: 4px; }
+  .dht-step { height: 22px; font-size: 11px; }
+
+  /* Zone B: Dawn White X-Ray 3D Stage scaled for 720px logical width */
+  .stage-card { border-radius: 14px; }
+  .stage-topbar { top: 10px; left: 12px; right: 12px; }
+  .flow-state { padding: 5px 10px; font-size: 12px; gap: 6px; }
+  .stage-legend { padding: 5px 10px; gap: 10px; font-size: 11px; }
+  .car-rig { width: 680px; height: 420px; }
+  .l6-rot-img { width: 520px; height: 390px; margin-left: -260px; margin-top: -195px; }
+  .l6-top-stack { width: 216px; height: 384px; margin-left: -108px; margin-top: -192px; }
+  .road-plane { width: 420px; height: 560px; }
+  .road-lane-l { left: 56px; }
+  .road-lane-r { right: 56px; }
+  .road-ticks-l { left: 36px; }
+  .road-ticks-r { right: 36px; }
+
+  /* Upright TPMS & Battery Chips positioned cleanly inside 692x440 stage */
+  .wheel-card { width: 138px; padding: 6px 9px; border-radius: 7px; }
+  .wc-lbl { font-size: 11px; }
+  .wc-val { font-size: 13px; }
+  .wc-fr { left: 118px; top: 52px; }
+  .wc-rr { left: 436px; top: 52px; }
+  .wc-fl { left: 118px; top: 342px; }
+  .wc-rl { left: 436px; top: 342px; }
+  .stage-card.is-driving .wc-fl { left: 26px; top: 112px; }
+  .stage-card.is-driving .wc-fr { left: 526px; top: 112px; }
+  .stage-card.is-driving .wc-rl { left: 26px; top: 294px; }
+  .stage-card.is-driving .wc-rr { left: 526px; top: 294px; }
+  .batt-chip { width: 126px; padding: 6px 8px; transform: translate(16px, -22px); }
+  .stage-card.is-driving .batt-chip { transform: translate(-63px, 28px); }
+  .bc-soc { font-size: 15px; }
+  .bc-vi { font-size: 10px; }
+  .stage-bottombar { bottom: 8px; left: 12px; right: 12px; font-size: 11px; }
+
+  /* Zone C: 2x2 Giant Cards (4 cards on Page 1 -> ZERO vertical scroll!) */
+  .metrics-zone { gap: 8px; }
+  .zone-title { font-size: 13px; }
+  .btn { height: 32px; padding: 0 12px; font-size: 12px; gap: 6px; }
+  .metrics-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .stat-card { height: 74px; padding: 10px 14px; border-radius: 10px; }
+  .stat-lbl { font-size: 12px; }
+  .stat-cat { font-size: 10px; }
+  .stat-val { font-size: 26px; }
+  .stat-unit { font-size: 12px; }
+
+  /* Page 2 (仪表墙): 2-column spacious grid */
+  .wall-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .wall-card { padding: 14px 16px; min-height: 108px; border-radius: 12px; }
+  .wall-val { font-size: 34px; }
+
+  /* Page 3 (信号库): crisp 2x readable rows */
+  .search-box { height: 36px; font-size: 13px; }
+  .prop-table-head, .prop-row { grid-template-columns: 112px 1fr 98px 34px; gap: 8px; padding: 6px 10px; font-size: 12px; }
+  .prop-row { min-height: 36px; }
+
+  /* Page 4 (仪表投屏): Single-column hero + 1920x532 native preview + 2-col themes */
+  #page-cluster { gap: 12px; }
+  .cl-hero { grid-template-columns: 1fr; padding: 14px; gap: 12px; border-radius: 12px; }
+  .cl-preview-shell { width: 100%; height: 184px; background: #000000; }
+  .cl-preview-frame { width: 1920px; height: 532px; transform: scale(0.346); }
+  .cl-theme-title { font-size: 17px; }
+  .cl-theme-sub { font-size: 12px; }
+  .theme-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .theme-card { padding: 12px 14px; gap: 10px; border-radius: 12px; }
+  .tc-name { font-size: 14px; }
+  .tc-desc { font-size: 11px; }
+  .cl-cfg-grid { grid-template-columns: 1fr; gap: 12px; }
+  .cl-panel { padding: 14px 16px; gap: 12px; border-radius: 12px; }
+  .cl-sec-title { font-size: 14px; }
+  .seg-btn { height: 32px; padding: 0 11px; font-size: 12px; }
+  .msr-lbl { font-size: 13px; }
+  .msr-sub { font-size: 11px; }
+
+  /* Page 5 (浮层与系统): 1-column spacious cards */
+  .ctrl-grid { grid-template-columns: 1fr; gap: 12px; }
+  .ctrl-card { padding: 16px; gap: 12px; border-radius: 12px; }
+  .ctrl-title { font-size: 15px; }
+  .ctrl-desc { font-size: 12px; }
+  .mono-panel { font-size: 11px; padding: 10px 12px; }
+  .modal-box { max-width: 660px; padding: 16px; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+      </div>
+      <span class="brand-name">银河 L6 · 3DHT</span>
+      <span class="brand-sep"></span>
+      <div class="conn-meta">
+        <span id="connDot" class="status-dot"></span>
+        <span id="connSource">等待数据源</span>
+      </div>
+    </div>
+
+    <nav class="nav">
+      <button class="nav-btn active" data-page="energy">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+        <span>能量中心</span>
+      </button>
+      <button class="nav-btn" data-page="custom">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+        <span>仪表墙</span>
+      </button>
+      <button class="nav-btn" data-page="props">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+        <span>信号库</span>
+      </button>
+      <button class="nav-btn" data-page="cluster">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 1.5"/><path d="M5 3L2 6"/><path d="M22 6l-3-3"/></svg>
+        <span>仪表投屏</span>
+      </button>
+      <button class="nav-btn" data-page="display">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+        <span>浮层与系统</span>
+      </button>
+    </nav>
+  </header>
+
+  <main class="viewport">
+    <!-- PAGE 1: SINGLE-SCREEN ENERGY CENTER -->
+    <section id="page-energy" class="page active">
+      <div class="inst-bar">
+        <div class="inst-card">
+          <div class="inst-head">
+            <span>发动机转速</span>
+            <span id="rpmMeta" class="inst-head-right">1.5T · 熄火</span>
+          </div>
+          <div class="inst-val-line">
+            <span id="heroRpm" class="inst-big">0</span>
+            <span class="inst-unit">RPM</span>
+          </div>
+          <div class="tick-scale">
+            <div class="tick-track"><div id="heroRpmBar" class="tick-fill"></div></div>
+            <div class="tick-marks">
+              <span>0</span><span>1k</span><span>2k</span><span>3k</span><span>4k</span><span class="red">5k</span><span class="red">6k</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="inst-card gear-center">
+          <div class="inst-head">
+            <span>3DHT 挡位</span>
+            <span id="heroGearSub" class="inst-head-right">杆 P · 物理 --</span>
+          </div>
+          <div id="heroGear" class="gear-readout">P</div>
+          <div class="dht-steps">
+            <div id="dhtStep1" class="dht-step">D1</div>
+            <div id="dhtStep2" class="dht-step">D2</div>
+            <div id="dhtStep3" class="dht-step">D3</div>
+          </div>
+        </div>
+
+        <div class="inst-card">
+          <div class="inst-head">
+            <span>实时车速</span>
+            <span id="heroSocHead" class="inst-head-right">SOC 38.0%</span>
+          </div>
+          <div class="inst-val-line">
+            <span id="heroSpeed" class="inst-big">0</span>
+            <span class="inst-unit">km/h</span>
+          </div>
+          <div class="tick-scale">
+            <div class="tick-track"><div id="heroSocBar" class="tick-fill ev-bar"></div></div>
+            <div class="tick-marks">
+              <span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>100%</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Zone B: Dynamic Perspective Stage (P=Horizontal | Drive/Reverse=Vertical 3D) -->
+      <div id="stageCard" class="stage-card">
+        <div class="stage-topbar">
+          <div id="flowBadge" class="flow-state">
+            <span class="flow-state-dot"></span>
+            <span id="flowText">静止・待机</span>
+          </div>
+          <div class="stage-legend">
+            <span id="bodyRadarStrip" style="display:none;padding:2px 8px;border-radius:99px;background:rgba(229,72,77,0.18);border:1px solid rgba(229,72,77,0.5);color:#fca5a5;font-size:11px;font-weight:600;"></span>
+            <span class="leg-item"><span class="leg-swatch" style="background:var(--ev)"></span>纯电驱动</span>
+            <span class="leg-item"><span class="leg-swatch" style="background:var(--fuel)"></span>燃油 / 混动</span>
+            <span class="leg-item"><span class="leg-swatch" style="background:var(--regen)"></span>动能回收</span>
+          </div>
+        </div>
+
+        <!-- Layer 1: Speed-linked Road Motion (Forward / Reverse) -->
+        <div class="road-stage">
+          <div id="roadPlane" class="road-plane paused">
+            <div class="road-ticks-l"></div>
+            <div class="road-lane-l"></div>
+            <div class="road-lane-r"></div>
+            <div class="road-ticks-r"></div>
+          </div>
+        </div>
+
+        <!-- Layer 2: Baked 3D Dawn White Galaxy L6 + Live Lights + Vertical 3DHT Energy Flows -->
+        <div class="stage-canvas">
+          <div class="car-rig">
+            <img id="l6RotImg" class="l6-rot-img" src="l6_rot_00.webp" alt="吉利银河 L6 晨曦白 3D">
+            <div class="l6-top-stack">
+              <img class="l6-top-layer" src="l6_top_base.webp" alt="吉利银河 L6 晨曦白俯视">
+              <img id="mainTopDrl"   class="l6-top-layer l6-light-layer" src="l6_top_drl.webp" alt="">
+              <img id="mainTopTail"  class="l6-top-layer l6-light-layer" src="l6_top_tail.webp" alt="">
+              <img id="mainTopBrake" class="l6-top-layer l6-light-layer" src="l6_top_brake.webp" alt="">
+              <img id="mainTopTurnL" class="l6-top-layer l6-light-layer" src="l6_top_turn_l.webp" alt="">
+              <img id="mainTopTurnR" class="l6-top-layer l6-light-layer" src="l6_top_turn_r.webp" alt="">
+              <svg class="chassis-svg" viewBox="0 0 396 704" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                  <linearGradient id="beamFwd" x1="0.5" y1="1" x2="0.5" y2="0">
+                    <stop offset="0%" stop-color="#dbeafe" stop-opacity="0.28"/>
+                    <stop offset="100%" stop-color="#dbeafe" stop-opacity="0"/>
+                  </linearGradient>
+                  <linearGradient id="beamRev" x1="0.5" y1="0" x2="0.5" y2="1">
+                    <stop offset="0%" stop-color="#fef3c7" stop-opacity="0.26"/>
+                    <stop offset="100%" stop-color="#fef3c7" stop-opacity="0"/>
+                  </linearGradient>
+                </defs>
+
+                <!-- Forward Headlight Beams (D Gear, nose UP) -->
+                <g class="cue-fwd">
+                  <polygon points="122,42 82,-48 164,-48" fill="url(#beamFwd)"/>
+                  <polygon points="274,42 232,-48 314,-48" fill="url(#beamFwd)"/>
+                </g>
+
+                <!-- Reverse Guiding Arcs (R Gear, tail DOWN) -->
+                <g class="cue-rev">
+                  <polygon points="134,656 100,740 176,740" fill="url(#beamRev)"/>
+                  <polygon points="262,656 220,740 296,740" fill="url(#beamRev)"/>
+                  <path class="rev-arc inner" d="M 142 674 A 80 80 0 0 0 254 674"/>
+                  <path class="rev-arc" d="M 122 696 A 104 104 0 0 0 274 696"/>
+                </g>
+
+                <!-- Vertical 3DHT Powertrain Conduits — ALL converge at 3DHT Gearbox Hub (198, 224) -->
+                <path class="conduit-rail" d="M 198 128 L 198 224"/>
+                <path class="conduit-rail" d="M 198 468 L 198 224"/>
+                <path class="conduit-rail" d="M 198 224 L 198 188 C 198 180, 190 180, 178 180 L 82 180"/>
+                <path class="conduit-rail" d="M 198 224 L 198 188 C 198 180, 206 180, 218 180 L 314 180"/>
+                <path class="conduit-rail" d="M 198 608 L 198 486"/>
+
+                <path id="fEngBox"  class="conduit-flow fuel" d="M 198 128 L 198 224"/>
+                <path id="fBattBox" class="conduit-flow ev"   d="M 198 468 L 198 224"/>
+                <path id="fBoxFL"   class="conduit-flow ev"   d="M 198 224 L 198 188 C 198 180, 190 180, 178 180 L 82 180"/>
+                <path id="fBoxFR"   class="conduit-flow ev"   d="M 198 224 L 198 188 C 198 180, 206 180, 218 180 L 314 180"/>
+                <path id="fExtBatt" class="conduit-flow ev"   d="M 198 608 L 198 486"/>
+
+                <circle id="hubRing" class="hub-ring" cx="198" cy="224" r="14"/>
+                <circle id="hubCore" class="hub-core" cx="198" cy="224" r="4.5"/>
+              </svg>
+            </div>
+          </div>
+        </div>
+
+        <!-- Layer 3: Always-Upright TPMS & Battery Badges (glide smoothly with orientation) -->
+        <div class="upright-layer">
+          <div class="wheel-card wc-fl">
+            <span class="wc-lbl">左前胎压</span>
+            <span id="tpmsFL" class="wc-val">2.44 bar · 9°C</span>
+          </div>
+          <div class="wheel-card wc-fr">
+            <span class="wc-lbl">右前胎压</span>
+            <span id="tpmsFR" class="wc-val">2.43 bar · 10°C</span>
+          </div>
+          <div class="wheel-card wc-rl">
+            <span class="wc-lbl">左后胎压</span>
+            <span id="tpmsRL" class="wc-val">2.39 bar · 6°C</span>
+          </div>
+          <div class="wheel-card wc-rr">
+            <span class="wc-lbl">右后胎压</span>
+            <span id="tpmsRR" class="wc-val">2.39 bar · 7°C</span>
+          </div>
+          <div class="batt-chip">
+            <div id="svgSoc" class="bc-soc">38.0%</div>
+            <div id="svgHv" class="bc-vi">366.5V · 0.0A</div>
+          </div>
+        </div>
+
+        <div class="stage-bottombar">
+          <span>总驱动功率 <strong id="btmPwr">0.0 kW</strong> · 动力占比 <strong id="btmPct">0%</strong></span>
+          <span>油门 <strong id="btmAcc">0%</strong> · 刹车 <strong id="btmBrk">0%</strong> · 回收 <strong id="btmRgn">3 挡</strong></span>
+        </div>
+      </div>
+
+      <!-- Zone C: 8 Clean Stat Cards -->
+      <div class="metrics-zone">
+        <div class="zone-head">
+          <span class="zone-title">实时车况指标</span>
+          <div class="btn-group">
+            <button id="btnOpenPicker" class="btn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+              <span>自定义指标</span>
+            </button>
+          </div>
+        </div>
+        <div id="homeGrid" class="metrics-grid"></div>
+      </div>
+    </section>
+
+    <!-- PAGE 2: LARGE CUSTOM WALL -->
+    <section id="page-custom" class="page">
+      <div class="zone-head">
+        <span class="zone-title">自定义仪表墙</span>
+        <div class="btn-group">
+          <button id="btnCols" class="btn quiet">切换 2列 / 3列</button>
+          <button id="btnOpenPicker2" class="btn">勾选指标</button>
+        </div>
+      </div>
+      <div id="customGrid" class="wall-grid"></div>
+    </section>
+
+    <!-- PAGE 3: 2119 SIGNALS LIBRARY -->
+    <section id="page-props" class="page">
+      <div class="search-row">
+        <input id="propSearch" class="search-box" type="text" placeholder="搜索原厂属性名或十六进制 ID">
+        <button id="btnFilterChanged" class="btn quiet">仅变化中</button>
+        <button id="btnFilterNonZero" class="btn quiet">仅非零</button>
+        <button id="btnFilterStar" class="btn quiet">仅收藏</button>
+      </div>
+      <div id="propStats" class="conn-meta" style="color:var(--text-3)">已加载 0 项</div>
+      <div class="prop-table-head">
+        <span>VHAL ID</span>
+        <span>原厂属性名</span>
+        <span style="text-align:right">当前值</span>
+        <span style="text-align:center">收藏</span>
+      </div>
+      <div id="propList" class="prop-scroll"></div>
+    </section>
+
+    <!-- PAGE 4: INSTRUMENT CLUSTER PROJECTION & THEME LIBRARY -->
+    <section id="page-cluster" class="page">
+      <!-- Top Hero: Live Cluster Preview + Primary Actions -->
+      <div class="cl-hero">
+        <div class="cl-preview-shell">
+          <span id="clPreviewTag" class="cl-preview-tag">1920×532 · 实时预览</span>
+          <iframe id="clPreviewFrame" class="cl-preview-frame" src="ui-cluster.html"></iframe>
+        </div>
+        <div class="cl-hero-ctrl">
+          <div class="cl-hero-head">
+            <div>
+              <div id="clActiveTitle" class="cl-theme-title">GEELY 碳纤三联混动</div>
+              <div id="clActiveSub" class="cl-theme-sub">原生 Presentation 投屏至 displayId 1 · 零侵入只读采集</div>
+            </div>
+            <div id="swCluster" class="switch" title="开启或关闭第二屏投屏"></div>
+          </div>
+          <div class="cl-actions">
+            <button id="btnImportTheme" class="btn primary">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+              <span>导入新仪表 (.html/.zip)</span>
+            </button>
+            <button id="btnSelfTest" class="btn">扫表自检</button>
+            <button id="btnClusterTest" class="btn quiet">投屏标尺</button>
+            <button id="btnReloadHtml" class="btn quiet">热重载</button>
+          </div>
+          <div class="lan-upload-bar">
+            <span id="lanUploadUrl">无线传主题: http://127.0.0.1:8765/upload</span>
+            <span id="clToast" class="cl-toast"></span>
+          </div>
+          <input id="fileThemeInput" type="file" accept=".html,.htm,.zip" style="display:none">
+        </div>
+      </div>
+
+      <!-- Middle: Theme Library Grid -->
+      <div class="zone-head">
+        <span id="themeCountLbl" class="zone-title">已安装仪表主题库（1 套）</span>
+        <span class="cl-sec-sub">支持单 HTML 或 ZIP 主题包，导入即刻热切换，无需重装 APK</span>
+      </div>
+      <div id="themeGrid" class="theme-grid"></div>
+
+      <!-- Bottom: 2-Column Configuration (Left: Canvas & Slot | Right: Blind-Spot Hook & Steering Key) -->
+      <div class="cl-cfg-grid">
+        <div class="cl-panel">
+          <div class="cl-sec-title">
+            <span>投屏画布与左翼模块</span>
+            <span class="cl-sec-sub">实车可按需切换 1920×532 / 2880×1080</span>
+          </div>
+          <div class="seg-row">
+            <button class="seg-btn on" data-res="2880x1080">2880×1080 全屏</button>
+            <button class="seg-btn" data-res="1920x532">1920×532 银河仪表</button>
+            <button class="seg-btn" data-res="1920x720">1920×720 宽屏</button>
+          </div>
+          <div class="xywh-grid">
+            <div class="num-field"><label>X 偏移</label><input id="cfgX" class="num-input" type="number" value="0"></div>
+            <div class="num-field"><label>Y 偏移</label><input id="cfgY" class="num-input" type="number" value="0"></div>
+            <div class="num-field"><label>宽度 W</label><input id="cfgW" class="num-input" type="number" value="2880"></div>
+            <div class="num-field"><label>高度 H</label><input id="cfgH" class="num-input" type="number" value="1080"></div>
+          </div>
+          <div>
+            <div class="cl-sec-sub" style="margin-bottom:8px">左翼模块化插槽（实时热生效）</div>
+            <div class="seg-row">
+              <button class="seg-btn on" data-lslot="tpms_flow">实车底盘能量流 + 胎压</button>
+              <button class="seg-btn" data-lslot="media">音乐歌词（预留）</button>
+              <button class="seg-btn" data-lslot="nav_pip">导航投屏（预留）</button>
+            </div>
+          </div>
+          <div>
+            <div class="mini-switch-row">
+              <div><div class="msr-lbl">上电指针扫表自检</div><div class="msr-sub">开启投屏时三根指针扫满回零</div></div>
+              <div id="swSelfTestStart" class="switch on"></div>
+            </div>
+            <div class="mini-switch-row">
+              <div><div class="msr-lbl">夜间开灯自动降亮</div><div class="msr-sub">示宽灯或近光灯亮起时自动柔化亮度防眩光</div></div>
+              <div id="swNightDim" class="switch on"></div>
+            </div>
+            <div class="mini-switch-row">
+              <div><div class="msr-lbl">启动自动开启第二屏</div><div class="msr-sub">车机开机后台拉起后自动投屏</div></div>
+              <div id="swAutoStart" class="switch"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="cl-panel">
+          <div class="cl-sec-title">
+            <span>补盲影像预留 & 方向盘盲操</span>
+            <span class="cl-sec-sub">零 QNX 侵入 · 后续接入视频流即刻启用</span>
+          </div>
+          <div class="mini-switch-row" style="border-top:none;padding-top:0">
+            <div><div class="msr-lbl">补盲联动接口（预留）</div><div class="msr-sub">触发转向或倒挡时在仪表侧窗唤起补盲画面容器</div></div>
+            <div id="swBlindSpot" class="switch"></div>
+          </div>
+          <div class="seg-row">
+            <button id="bsBtnLeft" class="seg-btn on" data-bs="bsLeftTurn">左转联动</button>
+            <button id="bsBtnRight" class="seg-btn on" data-bs="bsRightTurn">右转联动</button>
+            <button id="bsBtnHaz" class="seg-btn" data-bs="bsHazard">双闪联动</button>
+            <button id="bsBtnRev" class="seg-btn" data-bs="bsReverse">R 挡联动</button>
+          </div>
+          <div class="xywh-grid" style="grid-template-columns:1fr 1fr">
+            <div class="num-field"><label>补盲延时关闭 (秒)</label><input id="cfgBsDelay" class="num-input" type="number" min="0" max="10" value="2"></div>
+            <div class="num-field"><label>盲切长按触发 (ms)</label><input id="cfgKeyMs" class="num-input" type="number" min="3000" max="10000" step="500" value="3000" readonly></div>
+          </div>
+          <div>
+            <div class="cl-sec-sub" style="margin-bottom:8px">方向盘盲切开关真仪表（默认菜单键 82 · 学习需长按 ≥10 秒 · 日常长按 ≥3 秒触发）</div>
+            <div class="seg-row" style="margin-bottom:8px">
+              <button class="seg-btn" data-keybind="off">关闭盲切</button>
+              <button class="seg-btn on" data-keybind="menu">启用盲切 (长按≥3秒)</button>
+            </div>
+            <div class="btn-group" style="margin-bottom:6px">
+              <button id="btnKeyLearn" class="btn primary">开始按键学习 (长按≥10秒)</button>
+              <button id="btnKeyCancel" class="btn quiet">取消</button>
+              <button id="btnKeyReset" class="btn quiet">恢复默认菜单键</button>
+            </div>
+            <div id="keyLearnInfo" class="cl-sec-sub" style="color:#38bdf8">当前绑定：默认菜单键 (KEYCODE_MENU = 82)</div>
+          </div>
+          <div class="btn-group" style="margin-top:auto;padding-top:6px">
+            <button id="btnApplyCfg" class="btn primary">保存并应用参数</button>
+            <button id="btnExportCfg" class="btn quiet">导出配置</button>
+            <button id="btnImportCfg" class="btn quiet">导入配置</button>
+            <input id="fileCfgInput" type="file" accept=".json" style="display:none">
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PAGE 5: OVERLAY & SYSTEM -->
+    <section id="page-display" class="page">
+      <div class="ctrl-grid">
+        <div class="ctrl-card">
+          <div class="ctrl-row">
+            <div>
+              <div class="ctrl-title">中控桌面悬浮条</div>
+              <div class="ctrl-desc">在导航或桌面顶部悬浮显示 3DHT 挡位、发动机转速与能量流状态，支持拖动位置。</div>
+            </div>
+            <div id="swOverlay" class="switch"></div>
+          </div>
+        </div>
+        <div class="ctrl-card">
+          <div class="ctrl-title">采集通道状态（只读）</div>
+          <div id="sysStatusBox" class="mono-panel">等待状态同步</div>
+          <div class="btn-group">
+            <button id="btnFixPerms" class="btn primary">补齐悬浮窗权限</button>
+            <button id="btnRestartVhal" class="btn quiet">重连 VHAL</button>
+          </div>
+        </div>
+        <div class="ctrl-card" style="grid-column:1 / -1">
+          <div class="ctrl-title">外置热更新与局域网接口</div>
+          <div class="ctrl-desc">将自定义 HTML/ZIP 仪表放入车机外置目录或通过局域网网页上传，无需重新编译安装。</div>
+          <div id="httpUrlBox" class="mono-panel">外置目录: /sdcard/Android/media/g733.dash/themes/
+局域网接口: http://127.0.0.1:8765/json
+无线传主题: http://127.0.0.1:8765/upload</div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div id="pickerModal" class="modal-backdrop">
+  <div class="modal-box">
+    <div class="zone-head">
+      <span class="ctrl-title">选择显示指标（主页展示前 8 项，仪表墙展示全部已选项）</span>
+      <div class="btn-group">
+        <button id="btnResetCards" class="btn quiet">恢复默认</button>
+        <button id="btnClosePicker" class="btn primary">完成</button>
+      </div>
+    </div>
+    <div id="pickerChips" class="modal-chips"></div>
+  </div>
+</div>
+
+<script>
+(function() {
+  const METRIC_DEFS = [
+    { key: 'totalDrivePower', name: '总驱动功率', cat: '三电', unit: 'kW' },
+    { key: 'hvVoltage', name: '高压母线电压', cat: '电池', unit: 'V' },
+    { key: 'hvCurrent', name: '高压电池电流', cat: '电池', unit: 'A' },
+    { key: 'accelPedal', name: '油门踏板深度', cat: '踏板', unit: '%' },
+    { key: 'brakePedal', name: '刹车踏板深度', cat: '踏板', unit: '%' },
+    { key: 'odoTotal', name: '整车总里程 (ODO)', cat: '里程', unit: 'km' },
+    { key: 'odoTrip', name: '统计行驶里程', cat: '里程', unit: 'km' },
+    { key: 'odoEv', name: '纯电累计里程', cat: '里程', unit: 'km' },
+    { key: 'odoEngine', name: '用油累计里程', cat: '里程', unit: 'km' },
+    { key: 'chrgTimeEst', name: '预计充满时间', cat: '三电', unit: 'min' },
+    { key: 'sunroofPos', name: '天窗开度', cat: '车身', unit: '级' },
+    { key: 'sunshadePos', name: '遮阳帘开度', cat: '车身', unit: '级' },
+    { key: 'oilHealth', name: '机油寿命', cat: '保养', unit: '%' },
+    { key: 'oilDays', name: '机油已用天数', cat: '保养', unit: '天' },
+    { key: 'ambientTemp', name: '车外环境温度', cat: '温度', unit: '°C' },
+    { key: 'cabinTemp', name: '车内前排温度', cat: '温度', unit: '°C' },
+    { key: 'hvConvPower', name: 'DCDC 转换功率', cat: '电池', unit: 'kW' },
+    { key: 'powerPercent', name: '动力输出占比', cat: '三电', unit: '%' },
+    { key: 'regenLevel', name: '动能回收等级', cat: '三电', unit: '挡' },
+    { key: 'steerAngle', name: '方向盘转角', cat: '底盘', unit: '°' },
+    { key: 'engineRpm', name: '发动机转速', cat: '动力', unit: 'RPM' },
+    { key: 'gearDisplay', name: '3DHT 挡位', cat: '动力', unit: '' },
+    { key: 'speedKmh', name: '实时车速', cat: '行驶', unit: 'km/h' },
+    { key: 'soc', name: '高压电池 SOC', cat: '电池', unit: '%' }
+  ];
+
+  const DEFAULT_SELECTED = [
+    'totalDrivePower', 'hvVoltage', 'hvCurrent', 'oilHealth',
+    'odoTotal', 'odoEv', 'odoEngine', 'ambientTemp'
+  ];
+
+  // All power flows converge at 3DHT Gearbox Hub (322,288):
+  // engBox: fwd = Engine -> Gearbox
+  // battBox: fwd = Battery -> Gearbox (EV discharge), rev = Gearbox -> Battery (charge/regen)
+  // axle: fwd = Gearbox -> Front Wheels, rev = Front Wheels -> Gearbox (regen)
+  const POWER_FLOW = {
+    0:  { text: '未就绪・休眠', tone: '' },
+    1:  { text: '插枪充电中', tone: 'ev', extBatt: 'fwd' },
+    2:  { text: '油电并联驱动', tone: 'fuel', engBox: 'fwd', battBox: 'fwd', battTone: 'ev', axle: 'fwd', axleTone: 'fuel' },
+    3:  { text: '油电并联・发电', tone: 'fuel', engBox: 'fwd', battBox: 'rev', battTone: 'fuel', axle: 'fwd', axleTone: 'fuel' },
+    4:  { text: '发动机直驱', tone: 'fuel', engBox: 'fwd', axle: 'fwd', axleTone: 'fuel' },
+    5:  { text: '发动机直驱・充电', tone: 'fuel', engBox: 'fwd', battBox: 'rev', battTone: 'regen', axle: 'fwd', axleTone: 'fuel' },
+    6:  { text: '纯电驱动', tone: 'ev', battBox: 'fwd', battTone: 'ev', axle: 'fwd', axleTone: 'ev' },
+    7:  { text: '静止・待机', tone: '' },
+    8:  { text: '静止・发动机怠速', tone: 'fuel', engBox: 'fwd' },
+    9:  { text: '静止・驻车发电', tone: 'fuel', engBox: 'fwd', battBox: 'rev', battTone: 'fuel' },
+    10: { text: '纯电动能回收', tone: 'regen', battBox: 'rev', battTone: 'regen', axle: 'rev', axleTone: 'regen' },
+    11: { text: '动能回收・着车', tone: 'regen', engBox: 'fwd', battBox: 'rev', battTone: 'regen', axle: 'rev', axleTone: 'regen' },
+    12: { text: '动能回收・发电', tone: 'regen', engBox: 'fwd', battBox: 'rev', battTone: 'regen', axle: 'rev', axleTone: 'regen' },
+    13: { text: '滑行中', tone: '' },
+    14: { text: '串联增程驱动', tone: 'fuel', engBox: 'fwd', battBox: 'rev', battTone: 'fuel', axle: 'fwd', axleTone: 'ev' },
+    15: { text: '纯电驱动・暖机', tone: 'ev', engBox: 'fwd', battBox: 'fwd', battTone: 'ev', axle: 'fwd', axleTone: 'ev' }
+  };
+
+  let selectedKeys = loadJson('g733_v2_cards', DEFAULT_SELECTED);
+  let starredProps = new Set(loadJson('g733_starred_props', []));
+  let propNames = {};
+  let latestData = null;
+  let prevRaw = {};
+  let changedSet = new Set();
+  let filterChanged = false, filterNonZero = false, filterStar = false;
+
+  function loadJson(k, def) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : def; } catch(e) { return def; } }
+  function saveJson(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch(e) {} }
+
+  fetch('g733_dict.json').then(r => r.ok ? r.json() : null).then(d => { if (d && d.names) propNames = d.names; }).catch(() => {});
+
+  document.querySelectorAll('.nav-btn').forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('page-' + btn.dataset.page).classList.add('active');
+      if (btn.dataset.page === 'props') renderProps();
+    };
+  });
+
+  function renderPicker() {
+    const box = document.getElementById('pickerChips');
+    box.innerHTML = METRIC_DEFS.map(m =>
+      '<button class="chip' + (selectedKeys.includes(m.key) ? ' on' : '') + '" data-k="' + m.key + '">' + m.name + '</button>'
+    ).join('');
+    box.querySelectorAll('.chip').forEach(c => {
+      c.onclick = () => {
+        const k = c.dataset.k;
+        if (selectedKeys.includes(k)) selectedKeys = selectedKeys.filter(x => x !== k);
+        else selectedKeys.push(k);
+        saveJson('g733_v2_cards', selectedKeys);
+        renderPicker();
+        if (latestData) renderCards(latestData.core || {});
+      };
+    });
+  }
+
+  const modal = document.getElementById('pickerModal');
+  document.getElementById('btnOpenPicker').onclick = () => { renderPicker(); modal.classList.add('open'); };
+  document.getElementById('btnOpenPicker2').onclick = () => { renderPicker(); modal.classList.add('open'); };
+  document.getElementById('btnClosePicker').onclick = () => modal.classList.remove('open');
+  modal.onclick = (e) => { if (e.target === modal) modal.classList.remove('open'); };
+  document.getElementById('btnResetCards').onclick = () => {
+    selectedKeys = DEFAULT_SELECTED.slice();
+    saveJson('g733_v2_cards', selectedKeys);
+    renderPicker();
+    if (latestData) renderCards(latestData.core || {});
+  };
+  document.getElementById('btnCols').onclick = () => document.getElementById('customGrid').classList.toggle('cols-2');
+
+  function setFlow(id, dir, tone) {
+    const el = document.getElementById(id);
+    if (el) el.className.baseVal = 'conduit-flow ' + (tone || 'ev') + (dir ? (' on ' + dir) : '');
+  }
+
+  // Preload 17-frame Dawn White 3D rotation sequence (0 = P 3/4 hero, 16 = D/R top-down nose UP)
+  const L6_ROT_COUNT = 17;
+  const L6_ROT_URLS = [];
+  for (let i = 0; i < L6_ROT_COUNT; i++) {
+    const u = 'l6_rot_' + (i < 10 ? '0' : '') + i + '.webp';
+    L6_ROT_URLS.push(u);
+    const im = new Image(); im.src = u;
+  }
+  let rotCur = 0, rotTarget = 0, rotRaf = 0;
+  function stepL6Rot() {
+    rotRaf = 0;
+    const diff = rotTarget - rotCur;
+    const stage = document.getElementById('stageCard');
+    const img = document.getElementById('l6RotImg');
+    if (Math.abs(diff) < 0.08) {
+      rotCur = rotTarget;
+      if (img) img.src = L6_ROT_URLS[Math.round(rotCur)];
+      if (stage) stage.classList.toggle('top-locked', rotCur >= L6_ROT_COUNT - 1);
+      return;
+    }
+    rotCur += diff * 0.24;
+    const idx = Math.max(0, Math.min(L6_ROT_COUNT - 1, Math.round(rotCur)));
+    if (img && img.getAttribute('src') !== L6_ROT_URLS[idx]) img.src = L6_ROT_URLS[idx];
+    if (stage) stage.classList.toggle('top-locked', idx >= L6_ROT_COUNT - 1 && rotTarget >= L6_ROT_COUNT - 1);
+    rotRaf = requestAnimationFrame(stepL6Rot);
+  }
+  function driveL6Rot(toDriving) {
+    const want = toDriving ? (L6_ROT_COUNT - 1) : 0;
+    if (want !== rotTarget) {
+      rotTarget = want;
+      const stage = document.getElementById('stageCard');
+      if (!toDriving && stage) stage.classList.remove('top-locked');
+      if (!rotRaf) rotRaf = requestAnimationFrame(stepL6Rot);
+    }
+  }
+
+  function updateStage(core) {
+    const mode = Number(core.powerFlowMode != null ? core.powerFlowMode : 7);
+    const info = POWER_FLOW[mode] || POWER_FLOW[7];
+
+    // 1) Orientation & Direction State (P = 3/4 Studio Hero | D/R/N = 17-frame 3D Rotate -> Top-Down + Road Motion)
+    const lever = core.gearLever || ((core.gearDisplay || 'P').startsWith('D') ? 'D' : (core.gearDisplay || 'P'));
+    const isParked = lever === 'P';
+    const isRev = lever === 'R';
+    const isFwd = lever === 'D' || lever === 'M';
+    const spd = Math.max(0, Number(core.speedKmh != null ? core.speedKmh : (core.speedRaw || 0)));
+
+    const stage = document.getElementById('stageCard');
+    stage.classList.toggle('is-driving', !isParked);
+    stage.classList.toggle('dir-fwd', isFwd);
+    stage.classList.toggle('dir-rev', isRev);
+    driveL6Rot(!isParked);
+
+    // Live vehicle light layers on top-down Dawn White L6
+    const setMainLamp = (id, state) => {
+      const el = document.getElementById(id);
+      if (el) el.className = 'l6-top-layer l6-light-layer' + (state === 2 ? ' on' : (state === 1 ? ' dim' : ''));
+    };
+    const beamOn = !!(core.lowBeam || core.highBeam || core.posLight);
+    setMainLamp('mainTopDrl', beamOn ? 2 : (core.ready ? 1 : 0));
+    setMainLamp('mainTopTail', beamOn ? 2 : 0);
+    setMainLamp('mainTopBrake', Number(core.brakePedal || 0) > 2 ? 2 : 0);
+    setMainLamp('mainTopTurnL', core.turnLeft ? 2 : 0);
+    setMainLamp('mainTopTurnR', core.turnRight ? 2 : 0);
+
+    const road = document.getElementById('roadPlane');
+    if (isParked || (!isFwd && !isRev)) {
+      road.className = 'road-plane paused';
+    } else if (isRev) {
+      const dur = spd > 0.5 ? Math.max(0.45, Math.min(2.6, 22 / Math.max(spd, 5))) : 2.2;
+      road.style.setProperty('--road-dur', dur.toFixed(2) + 's');
+      road.className = 'road-plane move-rev' + (spd <= 0.5 ? ' paused' : '');
+    } else {
+      const dur = spd > 0.5 ? Math.max(0.18, Math.min(2.2, 42 / Math.max(spd, 8))) : 1.6;
+      road.style.setProperty('--road-dur', dur.toFixed(2) + 's');
+      road.className = 'road-plane move-fwd' + (spd <= 0.5 ? ' paused' : '');
+    }
+
+    // 2) Energy Flow Streams converging at 3DHT Gearbox Hub
+    const badge = document.getElementById('flowBadge');
+    badge.className = 'flow-state' + (info.tone ? (' ' + info.tone) : '');
+    document.getElementById('flowText').textContent = info.text;
+
+    setFlow('fEngBox', info.engBox, 'fuel');
+    setFlow('fBattBox', info.battBox, info.battTone || 'ev');
+    setFlow('fBoxFL', info.axle, info.axleTone || 'ev');
+    setFlow('fBoxFR', info.axle, info.axleTone || 'ev');
+    setFlow('fExtBatt', info.extBatt, 'ev');
+
+    const hubTone = info.axleTone || info.battTone || (info.engBox ? 'fuel' : '');
+    document.getElementById('hubRing').className.baseVal = 'hub-ring' + (hubTone ? (' ' + hubTone) : '');
+    document.getElementById('hubCore').className.baseVal = 'hub-core' + (hubTone ? (' ' + hubTone) : '');
+
+    // 3) Upright Telemetry Badges
+    const soc = Math.max(0, Math.min(100, Number(core.soc || 0)));
+    const hvV = Number(core.hvVoltage || 0).toFixed(1);
+    const hvA = Number(core.hvCurrent || 0).toFixed(1);
+    document.getElementById('svgSoc').textContent = soc.toFixed(1) + '%';
+    document.getElementById('svgHv').textContent = hvV + 'V · ' + hvA + 'A';
+
+    const fmtT = (p, t) => (p != null ? (Number(p) / 100).toFixed(2) : '--') + ' bar · ' + (t != null ? Math.round(t) : '--') + '°C';
+    document.getElementById('tpmsFL').textContent = fmtT(core.tpmsFlP, core.tpmsFlT);
+    document.getElementById('tpmsFR').textContent = fmtT(core.tpmsFrP, core.tpmsFrT);
+    document.getElementById('tpmsRL').textContent = fmtT(core.tpmsRlP, core.tpmsRlT);
+    document.getElementById('tpmsRR').textContent = fmtT(core.tpmsRrP, core.tpmsRrT);
+
+    document.getElementById('btmPwr').textContent = Number(core.totalDrivePower || 0).toFixed(1) + ' kW';
+    document.getElementById('btmPct').textContent = Math.round(Number(core.powerPercent || 0)) + '%';
+    document.getElementById('btmAcc').textContent = Math.round(Number(core.accelPedal || 0)) + '%';
+    document.getElementById('btmBrk').textContent = Math.round(Number(core.brakePedal || 0)) + '%';
+    document.getElementById('btmRgn').textContent = (core.regenLevel != null ? core.regenLevel : 0) + ' 挡';
+  }
+
+  function renderCards(core) {
+    const mk = (k, big) => {
+      const def = METRIC_DEFS.find(m => m.key === k) || { key: k, name: propNames[k] || k, cat: '自定义', unit: '' };
+      const v = core[k] != null ? core[k] : (latestData && latestData.raw ? latestData.raw[k] : '--');
+      const disp = (typeof v === 'number') ? (Number.isInteger(v) ? v : v.toFixed(1)) : String(v);
+      return '<div class="' + (big ? 'wall-card' : 'stat-card') + '">'
+        + '<div class="stat-top"><span class="stat-lbl">' + def.name + '</span><span class="stat-cat">' + def.cat + '</span></div>'
+        + '<div class="stat-val-wrap"><span class="' + (big ? 'wall-val' : 'stat-val') + '">' + disp + '</span><span class="stat-unit">' + (def.unit || '') + '</span></div>'
+        + '</div>';
+    };
+    const allKeys = selectedKeys.concat(Array.from(starredProps));
+    document.getElementById('homeGrid').innerHTML = allKeys.slice(0, 4).map(k => mk(k, false)).join('');
+    document.getElementById('customGrid').innerHTML = allKeys.map(k => mk(k, true)).join('');
+  }
+
+  function renderProps() {
+    if (!latestData || !latestData.raw) return;
+    const q = (document.getElementById('propSearch').value || '').trim().toLowerCase();
+    const entries = Object.entries(latestData.raw);
+    const rows = [];
+    for (let i = 0; i < entries.length; i++) {
+      const hex = entries[i][0], val = entries[i][1], name = propNames[hex] || '';
+      if (filterChanged && !changedSet.has(hex)) continue;
+      if (filterNonZero && (val === 0 || val === 0.0 || val === false || val === '' || val === null)) continue;
+      if (filterStar && !starredProps.has(hex)) continue;
+      if (q && !hex.toLowerCase().includes(q) && !name.toLowerCase().includes(q)) continue;
+      rows.push([hex, name, val]);
+      if (rows.length >= 160) break;
+    }
+    document.getElementById('propStats').textContent = '可读属性 ' + entries.length + ' 项 · 变化中 ' + changedSet.size + ' 项 · 显示 ' + rows.length + ' 项';
+    const starSvg = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>';
+    document.getElementById('propList').innerHTML = rows.map(([hex, name, val]) =>
+      '<div class="prop-row' + (changedSet.has(hex) ? ' changed' : '') + '">'
+      + '<span class="prop-hex">' + hex + '</span>'
+      + '<span class="prop-name">' + (name || '未命名') + '</span>'
+      + '<span class="prop-val">' + (typeof val === 'object' ? JSON.stringify(val) : String(val)) + '</span>'
+      + '<button class="star-btn' + (starredProps.has(hex) ? ' on' : '') + '" data-hex="' + hex + '">' + starSvg + '</button>'
+      + '</div>'
+    ).join('');
+    document.querySelectorAll('.star-btn').forEach(b => {
+      b.onclick = () => {
+        const h = b.dataset.hex;
+        if (starredProps.has(h)) starredProps.delete(h); else starredProps.add(h);
+        saveJson('g733_starred_props', Array.from(starredProps));
+        renderProps();
+        if (latestData) renderCards(latestData.core || {});
+      };
+    });
+  }
+
+  document.getElementById('propSearch').oninput = renderProps;
+  document.getElementById('btnFilterChanged').onclick = function() { filterChanged = !filterChanged; this.className = filterChanged ? 'btn primary' : 'btn quiet'; renderProps(); };
+  document.getElementById('btnFilterNonZero').onclick = function() { filterNonZero = !filterNonZero; this.className = filterNonZero ? 'btn primary' : 'btn quiet'; renderProps(); };
+  document.getElementById('btnFilterStar').onclick = function() { filterStar = !filterStar; this.className = filterStar ? 'btn primary' : 'btn quiet'; renderProps(); };
+
+  function bridgeCall(fn, arg, arg2) {
+    if (window.G733Bridge && typeof window.G733Bridge[fn] === 'function') {
+      if (arg2 !== undefined) return window.G733Bridge[fn](arg, arg2);
+      return arg !== undefined ? window.G733Bridge[fn](arg) : window.G733Bridge[fn]();
+    }
+    return undefined;
+  }
+  let overlayOn = false, clusterOn = false;
+  document.getElementById('swOverlay').onclick = function() { overlayOn = !overlayOn; this.classList.toggle('on', overlayOn); bridgeCall('setOverlayEnabled', overlayOn); };
+  document.getElementById('swCluster').onclick = function() { clusterOn = !clusterOn; this.classList.toggle('on', clusterOn); bridgeCall('setClusterEnabled', clusterOn); };
+  document.getElementById('btnClusterTest').onclick = () => {
+    bridgeCall('toggleClusterTestPattern');
+    const fr = document.getElementById('clPreviewFrame');
+    try { if (fr.contentWindow && fr.contentWindow.setTestPattern) { fr._tp = !fr._tp; fr.contentWindow.setTestPattern(fr._tp); } } catch(e) {}
+  };
+  document.getElementById('btnReloadHtml').onclick = () => {
+    bridgeCall('reloadPages');
+    const fr = document.getElementById('clPreviewFrame');
+    if (fr) fr.src = fr.src;
+  };
+  document.getElementById('btnFixPerms').onclick = () => bridgeCall('fixPermissions');
+  document.getElementById('btnRestartVhal').onclick = () => bridgeCall('reconnectVhal');
+
+  /* ==================== TAB 4: CLUSTER PROJECTION & THEME MANAGER ==================== */
+  let clusterThemes = [];
+  let clusterCfg = {
+    activeThemeId: 'builtin_geely_3dial', displayId: 1, x: 0, y: 0, w: 1920, h: 532,
+    autoStart: false, leftSlot: 'tpms_flow', selfTestOnStart: true, nightAutoDim: true,
+    keyBind: 'menu', boundKeyCode: 82, customKeyBound: false, keyLongPressMs: 3000,
+    blindSpotEnabled: false, bsLeftTurn: true, bsRightTurn: true, bsHazard: false, bsReverse: false, bsDelaySec: 2
+  };
+  const clFrame = document.getElementById('clPreviewFrame');
+  function showToast(msg) {
+    const el = document.getElementById('clToast');
+    if (!el) return;
+    el.textContent = msg;
+    clearTimeout(el._t);
+    el._t = setTimeout(() => { el.textContent = ''; }, 3200);
+  }
+  function updatePreviewScale() {
+    const w = Math.max(320, Number(clusterCfg.w) || 1920);
+    const h = Math.max(200, Number(clusterCfg.h) || 532);
+    document.getElementById('clPreviewTag').textContent = w + '×' + h + ' · 实时预览';
+    const shell = clFrame ? clFrame.parentElement : null;
+    const sw = (shell && shell.clientWidth > 60) ? shell.clientWidth : 664;
+    const sh = (shell && shell.clientHeight > 40) ? shell.clientHeight : 184;
+    const k = Math.min(sw / 1920, sh / 532);
+    const ox = Math.max(0, (sw - 1920 * k) / 2);
+    const oy = Math.max(0, (sh - 532 * k) / 2);
+    if (clFrame) {
+      clFrame.style.width = '1920px';
+      clFrame.style.height = '532px';
+      clFrame.style.transform = 'translate(' + ox.toFixed(1) + 'px,' + oy.toFixed(1) + 'px) scale(' + k.toFixed(5) + ')';
+    }
+  }
+  function renderClusterCfgUi() {
+    document.getElementById('cfgX').value = clusterCfg.x;
+    document.getElementById('cfgY').value = clusterCfg.y;
+    document.getElementById('cfgW').value = clusterCfg.w;
+    document.getElementById('cfgH').value = clusterCfg.h;
+    document.getElementById('cfgBsDelay').value = clusterCfg.bsDelaySec;
+    document.getElementById('cfgKeyMs').value = clusterCfg.keyLongPressMs;
+
+    const resKey = clusterCfg.w + 'x' + clusterCfg.h;
+    document.querySelectorAll('[data-res]').forEach(b => b.classList.toggle('on', b.dataset.res === resKey));
+    document.querySelectorAll('[data-lslot]').forEach(b => b.classList.toggle('on', b.dataset.lslot === clusterCfg.leftSlot));
+    document.querySelectorAll('[data-keybind]').forEach(b => b.classList.toggle('on', b.dataset.keybind === clusterCfg.keyBind));
+    document.querySelectorAll('[data-bs]').forEach(b => b.classList.toggle('on', !!clusterCfg[b.dataset.bs]));
+
+    document.getElementById('swSelfTestStart').classList.toggle('on', !!clusterCfg.selfTestOnStart);
+    document.getElementById('swNightDim').classList.toggle('on', !!clusterCfg.nightAutoDim);
+    document.getElementById('swAutoStart').classList.toggle('on', !!clusterCfg.autoStart);
+    document.getElementById('swBlindSpot').classList.toggle('on', !!clusterCfg.blindSpotEnabled);
+    updatePreviewScale();
+  }
+  function renderThemeGrid() {
+    const grid = document.getElementById('themeGrid');
+    document.getElementById('themeCountLbl').textContent = '已安装仪表主题库（' + clusterThemes.length + ' 套）';
+    const activeObj = clusterThemes.find(t => t.active) || clusterThemes[0];
+    if (activeObj) {
+      document.getElementById('clActiveTitle').textContent = activeObj.name;
+      document.getElementById('clActiveSub').textContent = activeObj.desc || '';
+      const wantSrc = activeObj.previewPath || 'ui-cluster.html';
+      if (!clFrame.dataset.src || clFrame.dataset.src !== wantSrc) {
+        clFrame.dataset.src = wantSrc;
+        clFrame.src = wantSrc;
+      }
+    }
+    grid.innerHTML = clusterThemes.map(t =>
+      '<div class="theme-card' + (t.active ? ' active' : '') + '">'
+      + '<div><div class="tc-head"><span class="tc-name">' + t.name + '</span><span class="tc-badge">' + (t.active ? '使用中' : (t.builtin ? '内置' : '外部')) + '</span></div>'
+      + '<div class="tc-desc" style="margin-top:8px">' + (t.desc || '') + '</div></div>'
+      + '<div class="tc-foot"><span class="tc-ratio">' + (t.ratio || '') + '</span><div class="btn-group">'
+      + (t.active ? '' : '<button class="btn primary" data-apply-theme="' + t.id + '">应用</button>')
+      + (t.builtin ? '' : '<button class="btn quiet" data-del-theme="' + t.id + '">删除</button>')
+      + '</div></div></div>'
+    ).join('');
+    grid.querySelectorAll('[data-apply-theme]').forEach(b => {
+      b.onclick = () => applyThemeById(b.dataset.applyTheme);
+    });
+    grid.querySelectorAll('[data-del-theme]').forEach(b => {
+      b.onclick = () => deleteThemeById(b.dataset.delTheme);
+    });
+  }
+  async function loadThemesAndConfig() {
+    try {
+      if (window.G733Bridge && window.G733Bridge.getThemesJson) {
+        clusterThemes = JSON.parse(window.G733Bridge.getThemesJson() || '[]');
+        Object.assign(clusterCfg, JSON.parse(window.G733Bridge.getClusterConfigJson() || '{}'));
+      } else {
+        const [rt, rc] = await Promise.all([fetch('/api/themes'), fetch('/api/config')]);
+        if (rt.ok) clusterThemes = await rt.json();
+        if (rc.ok) Object.assign(clusterCfg, await rc.json());
+      }
+    } catch(e) {
+      if (!clusterThemes.length) {
+        clusterThemes = [
+          { id: 'builtin_geely_3dial', name: 'GEELY 碳纤三联混动', desc: '0-210km/h · 6000转红线 · 晨曦白L6实车左翼', ratio: '1920×532 · 内置', builtin: true, active: true, previewPath: 'ui-cluster.html' },
+          { id: 'builtin_l6_rear', name: '银河 L6 智驾车尾', desc: '晨曦白实车车尾 · 实时刹车/转向/尾灯 · 极简流光车道', ratio: '1920×532 · 内置', builtin: true, active: false, previewPath: 'ui-cluster-l6rear.html' }
+        ];
+      }
+    }
+    renderThemeGrid();
+    renderClusterCfgUi();
+  }
+  async function saveClusterCfg(toastMsg) {
+    const gNum = (id, def) => { const el = document.getElementById(id); return el ? (Number(el.value) || def) : def; };
+    clusterCfg.x = gNum('cfgX', 0);
+    clusterCfg.y = gNum('cfgY', 0);
+    clusterCfg.w = gNum('cfgW', 1920);
+    clusterCfg.h = gNum('cfgH', 532);
+    clusterCfg.bsDelaySec = Math.max(0, Math.min(10, gNum('cfgBsDelay', 2)));
+    clusterCfg.keyLongPressMs = 3000;
+    const body = JSON.stringify(clusterCfg);
+    if (window.G733Bridge && window.G733Bridge.saveClusterConfig) {
+      window.G733Bridge.saveClusterConfig(body);
+    } else {
+      try { await fetch('/api/config', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body }); } catch(e) {}
+    }
+    renderClusterCfgUi();
+    if (latestData) pushToClusterPreview(latestData);
+    showToast(toastMsg || '已保存并应用投屏参数');
+  }
+  async function applyThemeById(id) {
+    clusterCfg.activeThemeId = id;
+    if (window.G733Bridge && window.G733Bridge.applyTheme) {
+      window.G733Bridge.applyTheme(id);
+      clusterThemes = JSON.parse(window.G733Bridge.getThemesJson() || '[]');
+    } else {
+      try {
+        const r = await fetch('/api/themes/apply?id=' + encodeURIComponent(id), { method: 'POST' });
+        if (r.ok) { const j = await r.json(); if (j.themes) clusterThemes = j.themes; }
+      } catch(e) {}
+    }
+    renderThemeGrid();
+    showToast('已热切换仪表主题');
+  }
+  async function deleteThemeById(id) {
+    if (window.G733Bridge && window.G733Bridge.deleteTheme) {
+      window.G733Bridge.deleteTheme(id);
+      clusterThemes = JSON.parse(window.G733Bridge.getThemesJson() || '[]');
+    } else {
+      try {
+        const r = await fetch('/api/themes/delete?id=' + encodeURIComponent(id), { method: 'POST' });
+        if (r.ok) { const j = await r.json(); if (j.themes) clusterThemes = j.themes; }
+      } catch(e) {}
+    }
+    renderThemeGrid();
+    showToast('已删除外部主题');
+  }
+  function pushToClusterPreview(d) {
+    try {
+      if (clFrame.contentWindow && typeof clFrame.contentWindow.onData === 'function') {
+        const merged = Object.assign({}, d, {
+          leftSlot: clusterCfg.leftSlot,
+          clusterCfg: {
+            nightAutoDim: clusterCfg.nightAutoDim,
+            blindSpotEnabled: clusterCfg.blindSpotEnabled,
+            bsLeftTurn: clusterCfg.bsLeftTurn,
+            bsRightTurn: clusterCfg.bsRightTurn,
+            bsHazard: clusterCfg.bsHazard,
+            bsReverse: clusterCfg.bsReverse,
+            bsDelaySec: clusterCfg.bsDelaySec
+          }
+        });
+        clFrame.contentWindow.__PREVIEW_PUSH__ = true;
+        clFrame.contentWindow.onData(merged);
+      }
+    } catch(e) {}
+  }
+
+  clFrame.onload = () => { if (latestData) pushToClusterPreview(latestData); };
+  document.getElementById('btnSelfTest').onclick = () => {
+    bridgeCall('runClusterSelfTest');
+    if (!window.G733Bridge) fetch('/api/selftest', { method: 'POST' }).catch(() => {});
+    try { if (clFrame.contentWindow && clFrame.contentWindow.runSelfTest) clFrame.contentWindow.runSelfTest(); } catch(e) {}
+    showToast('已触发指针扫表自检');
+  };
+  document.getElementById('btnImportTheme').onclick = () => document.getElementById('fileThemeInput').click();
+  document.getElementById('fileThemeInput').onchange = async function() {
+    const file = this.files && this.files[0];
+    this.value = '';
+    if (!file) return;
+    showToast('正在导入 ' + file.name + '...');
+    try {
+      if (window.G733Bridge && window.G733Bridge.importThemeBase64) {
+        const buf = await file.arrayBuffer();
+        let bin = ''; const bytes = new Uint8Array(buf);
+        for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+        const res = window.G733Bridge.importThemeBase64(file.name, btoa(bin));
+        if (String(res).startsWith('ERR:')) { showToast(res); return; }
+        clusterThemes = JSON.parse(window.G733Bridge.getThemesJson() || '[]');
+      } else {
+        const r = await fetch('/api/themes/import?name=' + encodeURIComponent(file.name), { method: 'POST', body: file });
+        if (!r.ok) { showToast('导入失败: ' + await r.text()); return; }
+        const j = await r.json();
+        if (j.themes) clusterThemes = j.themes;
+      }
+      renderThemeGrid();
+      showToast('导入成功: ' + file.name);
+    } catch(e) { showToast('导入异常: ' + e.message); }
+  };
+
+  document.querySelectorAll('[data-res]').forEach(b => {
+    b.onclick = () => {
+      const [w, h] = b.dataset.res.split('x').map(Number);
+      document.getElementById('cfgX').value = 0;
+      document.getElementById('cfgY').value = 0;
+      document.getElementById('cfgW').value = w;
+      document.getElementById('cfgH').value = h;
+      saveClusterCfg('已切换画布 ' + w + '×' + h);
+    };
+  });
+  document.querySelectorAll('[data-lslot]').forEach(b => {
+    b.onclick = () => { clusterCfg.leftSlot = b.dataset.lslot; saveClusterCfg('左翼模块已切换'); };
+  });
+  document.querySelectorAll('[data-keybind]').forEach(b => {
+    b.onclick = () => { clusterCfg.keyBind = b.dataset.keybind; saveClusterCfg('方向盘盲切开关已更新'); };
+  });
+  const btnKeyLearn = document.getElementById('btnKeyLearn');
+  const btnKeyCancel = document.getElementById('btnKeyCancel');
+  const btnKeyReset = document.getElementById('btnKeyReset');
+  if (btnKeyLearn) btnKeyLearn.onclick = () => {
+    if (hasBridge() && window.G733Bridge.startKeyLearn) window.G733Bridge.startKeyLearn();
+    const el = document.getElementById('keyLearnInfo');
+    if (el) el.textContent = '请长按方向盘目标按键超过 10 秒进行绑定...';
+  };
+  if (btnKeyCancel) btnKeyCancel.onclick = () => {
+    if (hasBridge() && window.G733Bridge.cancelKeyLearn) window.G733Bridge.cancelKeyLearn();
+  };
+  if (btnKeyReset) btnKeyReset.onclick = () => {
+    if (hasBridge() && window.G733Bridge.resetDefaultKey) window.G733Bridge.resetDefaultKey();
+  };
+  (function hookKeyLearnUi() {
+    const orig = window.onData;
+    window.onData = function(d) {
+      if (orig) orig(d);
+      const c = d && d.core;
+      const el = document.getElementById('keyLearnInfo');
+      if (c && el && c.keyLearnStatus) el.textContent = c.keyLearnStatus;
+      const strip = document.getElementById('bodyRadarStrip');
+      if (c && strip) {
+        const tags = [];
+        if (c.trunkOpen) tags.push('后备箱开');
+        else if (c.doorOpen) tags.push('车门未关');
+        if (c.chrgLidOpen) tags.push('充电盖开');
+        if (c.mirrorFolded) tags.push('镜已折');
+        if (c.rearFog) tags.push('后雾灯');
+        const rad = d && d.adas && d.adas.radar;
+        if (rad) {
+          const vals = [rad.fl, rad.fr, rad.rlo, rad.rli, rad.rri, rad.rro].filter(v => v != null && v > 0 && v < 120);
+          if (vals.length) tags.push('雷达 ' + Math.min.apply(null, vals) + 'cm');
+        }
+        if (tags.length) { strip.textContent = tags.join(' · '); strip.style.display = 'inline-block'; }
+        else { strip.style.display = 'none'; }
+      }
+    };
+  })();
+  document.querySelectorAll('[data-bs]').forEach(b => {
+    b.onclick = () => { clusterCfg[b.dataset.bs] = !clusterCfg[b.dataset.bs]; saveClusterCfg('补盲触发条件已更新'); };
+  });
+  document.getElementById('swSelfTestStart').onclick = () => { clusterCfg.selfTestOnStart = !clusterCfg.selfTestOnStart; saveClusterCfg(); };
+  document.getElementById('swNightDim').onclick = () => { clusterCfg.nightAutoDim = !clusterCfg.nightAutoDim; saveClusterCfg(); };
+  document.getElementById('swAutoStart').onclick = () => { clusterCfg.autoStart = !clusterCfg.autoStart; saveClusterCfg(); };
+  document.getElementById('swBlindSpot').onclick = () => { clusterCfg.blindSpotEnabled = !clusterCfg.blindSpotEnabled; saveClusterCfg(); };
+  document.getElementById('btnApplyCfg').onclick = () => saveClusterCfg('投屏参数已保存生效');
+  document.getElementById('btnExportCfg').onclick = () => {
+    const blob = new Blob([JSON.stringify(clusterCfg, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'g733_cluster_config.json'; a.click();
+    showToast('已导出全局配置 JSON');
+  };
+  document.getElementById('btnImportCfg').onclick = () => document.getElementById('fileCfgInput').click();
+  document.getElementById('fileCfgInput').onchange = async function() {
+    const f = this.files && this.files[0]; this.value = ''; if (!f) return;
+    try { Object.assign(clusterCfg, JSON.parse(await f.text())); await saveClusterCfg('已导入配置'); } catch(e) { showToast('配置文件格式无效'); }
+  };
+  loadThemesAndConfig();
+
+  window.onData = function(d) {
+    latestData = d;
+    const core = d.core || {};
+    if (d.raw) {
+      for (const k in d.raw) {
+        const s = JSON.stringify(d.raw[k]);
+        if (prevRaw[k] !== undefined && prevRaw[k] !== s) changedSet.add(k);
+        prevRaw[k] = s;
+      }
+    }
+
+    const rpm = Math.round(Number(core.engineRpm || 0));
+    document.getElementById('heroRpm').textContent = rpm;
+    document.getElementById('rpmMeta').textContent = rpm > 0 ? '1.5T · 运行中' : '1.5T · 熄火';
+    const rpmBar = document.getElementById('heroRpmBar');
+    rpmBar.style.width = Math.min(100, rpm / 60) + '%';
+    rpmBar.className = 'tick-fill' + (rpm >= 4800 ? ' redline' : '');
+
+    const gearDisp = core.gearDisplay || 'P';
+    document.getElementById('heroGear').textContent = gearDisp;
+    document.getElementById('heroGearSub').textContent = '杆 ' + (core.gearLever || 'P') + ' · 物理 ' + (core.gearActual || '--');
+    const actNum = Number(core.gearActual || core.gearPtAct || 0);
+    const inDrive = gearDisp.startsWith('D') || gearDisp.startsWith('M');
+    document.getElementById('dhtStep1').classList.toggle('on', inDrive && actNum === 1);
+    document.getElementById('dhtStep2').classList.toggle('on', inDrive && actNum === 2);
+    document.getElementById('dhtStep3').classList.toggle('on', inDrive && actNum === 3);
+
+    const spd = Math.round(Number(core.speedKmh != null ? core.speedKmh : (core.speedRaw || 0)));
+    const soc = Math.max(0, Math.min(100, Number(core.soc || 0)));
+    document.getElementById('heroSpeed').textContent = spd;
+    document.getElementById('heroSocHead').textContent = 'SOC ' + soc.toFixed(1) + '%';
+    document.getElementById('heroSocBar').style.width = soc + '%';
+
+    const st = d.status || {};
+    document.getElementById('connSource').textContent = st.mode || '离线预览';
+    document.getElementById('connDot').className = 'status-dot' + (st.connected === false ? ' warn' : '');
+    if (st.httpUrl) {
+      document.getElementById('httpUrlBox').textContent = '外置目录: /sdcard/Android/media/g733.dash/themes/\n局域网接口: ' + st.httpUrl + '/json\n无线传主题: ' + st.httpUrl + '/upload';
+      document.getElementById('lanUploadUrl').textContent = '无线传主题: ' + st.httpUrl + '/upload';
+    }
+    if (st.summary) document.getElementById('sysStatusBox').textContent = st.summary;
+    if (typeof st.overlayEnabled === 'boolean') { overlayOn = st.overlayEnabled; document.getElementById('swOverlay').classList.toggle('on', overlayOn); }
+    if (typeof st.clusterEnabled === 'boolean') { clusterOn = st.clusterEnabled; document.getElementById('swCluster').classList.toggle('on', clusterOn); }
+
+    updateStage(core);
+    renderCards(core);
+    if (document.getElementById('page-props').classList.contains('active')) renderProps();
+    if (document.getElementById('page-cluster').classList.contains('active')) pushToClusterPreview(d);
+  };
+
+  if (!window.G733Bridge && !window.__PREVIEW_PUSH__) {
+    setInterval(() => {
+      fetch('/json').then(r => r.ok ? r.json() : null).then(d => { if (d) window.onData(d); }).catch(() => {});
+    }, 500);
+  }
+})();
+</script>
+</body>
+</html>

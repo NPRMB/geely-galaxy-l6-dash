@@ -1,0 +1,1010 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,user-scalable=no">
+<title>银河 L6 · 晨曦白智驾 SR 仪表 (1920×532)</title>
+<style>
+  :root {
+    --bg: #000000;
+    --panel: rgba(12, 16, 22, 0.90);
+    --hairline: rgba(238, 242, 247, 0.10);
+    --hairline-hi: rgba(238, 242, 247, 0.22);
+    --text-1: #eef1f5;
+    --text-2: #9aa3b0;
+    --text-3: #5a6472;
+    --smart: #38bdf8;
+    --ev: #22c55e;
+    --range: #f59e0b;
+    --sport: #e5484d;
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: #000000; color: var(--text-1);
+    font-family: "DIN Alternate", "Segoe UI", "PingFang SC", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+    line-break: strict;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Native 1920x532 FUSA-safe stage: pure #000000 in top(0..72), bottom(472..532), far-right(1790..1920) */
+  .cluster-root {
+    position: relative;
+    width: 1920px; height: 532px;
+    background: #000000;
+    overflow: hidden;
+    transform-origin: top left;
+    transition: filter 420ms var(--ease);
+  }
+  .cluster-root.night-dim { filter: brightness(0.80); }
+
+  /* Center-only GEELY crown (x=820..1100, y=14..52) — strictly clear of EarlyTT ROIs */
+  .brand-crown {
+    position: absolute; z-index: 8;
+    left: 820px; top: 14px; width: 280px; height: 40px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px; font-weight: 800; letter-spacing: 12px; padding-left: 12px;
+    color: #d8dee8;
+  }
+
+  /* Center ADAS SR Hero Stage (x=480..1440, y=74..468, strict center axis cx=960) */
+  .adas-stage {
+    position: absolute; z-index: 2;
+    left: 480px; top: 74px; width: 960px; height: 394px;
+    overflow: hidden;
+  }
+  #srCanvas {
+    position: absolute; top: 0; left: 0; width: 960px; height: 394px;
+    z-index: 2; pointer-events: none;
+  }
+
+  /* Subtle under-car powertrain energy aura */
+  .car-aura {
+    position: absolute; z-index: 3; left: 260px; top: 294px; width: 440px; height: 56px;
+    border-radius: 50%;
+    background: radial-gradient(ellipse at center, rgba(34, 197, 94, 0.24) 0%, rgba(34, 197, 94, 0) 72%);
+    transition: background 320ms var(--ease), opacity 320ms var(--ease);
+    opacity: 0.72; pointer-events: none;
+  }
+  .car-aura.smart { background: radial-gradient(ellipse at center, rgba(56, 189, 248, 0.28) 0%, rgba(56, 189, 248, 0) 72%); }
+  .car-aura.eng   { background: radial-gradient(ellipse at center, rgba(245, 158, 11, 0.28) 0%, rgba(245, 158, 11, 0) 72%); }
+  .car-aura.sport { background: radial-gradient(ellipse at center, rgba(229, 72, 77, 0.30) 0%, rgba(229, 72, 77, 0) 72%); }
+  .car-aura.idle  { opacity: 0.30; }
+
+  /* Dawn White Galaxy L6 Rear Chase Stack (sits in foreground ABOVE SR road/distant traffic) */
+  .rear-car-stack {
+    position: absolute; z-index: 4; left: 165px; top: 14px; width: 630px; height: 349px;
+    pointer-events: none;
+    transition: transform 220ms var(--ease);
+  }
+  .rear-layer {
+    position: absolute; top: 0; right: 0; bottom: 0; left: 0;
+    width: 630px; height: 349px; object-fit: contain;
+  }
+  .rear-lamp { opacity: 0; transition: opacity 110ms ease; }
+  .rear-lamp.on { opacity: 1; }
+
+  /* Top ADAS / ACC / ICC + TSR + Clock Bar (inside safe zone y=78..116) */
+  .adas-hud-bar {
+    position: absolute; z-index: 8;
+    left: 500px; top: 78px; width: 920px; height: 38px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .adas-pill {
+    display: flex; align-items: center; gap: 10px;
+    padding: 5px 14px; border-radius: 19px;
+    background: rgba(12, 16, 22, 0.86);
+    border: 1px solid var(--hairline);
+    font-size: 15px; font-weight: 700; color: var(--text-2);
+    font-variant-numeric: tabular-nums;
+    transition: all 220ms var(--ease);
+  }
+  .adas-pill svg { width: 20px; height: 20px; }
+  .adas-pill.acc { color: #dcfce7; background: rgba(34, 197, 94, 0.20); border-color: rgba(34, 197, 94, 0.72); }
+  .adas-pill.icc { color: #e0f2fe; background: rgba(56, 189, 248, 0.22); border-color: rgba(56, 189, 248, 0.78); }
+  .adas-pill.override { color: #fef3c7; background: rgba(245, 158, 11, 0.22); border-color: rgba(245, 158, 11, 0.78); }
+  .adas-pill.standby { color: #cbd5e1; border-color: rgba(238, 242, 247, 0.24); }
+  .adas-set-spd { font-size: 18px; font-weight: 800; color: #ffffff; margin-left: 2px; }
+  .adas-gap-dots { display: flex; align-items: center; gap: 3px; margin-left: 4px; }
+  .gap-dot { width: 10px; height: 4px; border-radius: 2px; background: rgba(238,242,247,0.18); }
+  .gap-dot.on { background: #38bdf8; }
+
+  .center-meta {
+    display: flex; align-items: center; gap: 12px;
+    font-size: 15px; font-weight: 600; color: var(--text-2);
+    font-variant-numeric: tabular-nums;
+  }
+  .center-meta .flow-tag { color: var(--ev); font-weight: 700; }
+
+  .tsr-wrap { display: flex; align-items: center; gap: 10px; }
+  .tsr-sign {
+    width: 34px; height: 34px; border-radius: 50%;
+    background: #f8fafc; border: 3.5px solid #e5484d;
+    color: #0f172a; font-size: 14px; font-weight: 800;
+    display: none; align-items: center; justify-content: center;
+    font-variant-numeric: tabular-nums;
+  }
+  .tsr-sign.show { display: flex; }
+
+  /* Gear Rail cleanly tucked at bottom of ADAS stage (y=416..458, above y=472 EarlyTT band) */
+  .gear-bar {
+    position: absolute; z-index: 8;
+    left: 780px; top: 416px; width: 360px; height: 42px;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(12, 16, 22, 0.86);
+    border: 1px solid var(--hairline);
+    border-radius: 21px;
+  }
+  .gear-item {
+    width: 72px; text-align: center;
+    font-size: 20px; font-weight: 700; color: #525c6b;
+    transition: color 160ms ease;
+  }
+  .gear-item.active { color: #ffffff; font-size: 24px; }
+  .gear-item.active.d-gear { color: var(--smart); }
+
+  /* Left Wing (x=44..456, width=412px, y=88..458) */
+  .left-wing {
+    position: absolute; z-index: 6;
+    left: 44px; top: 88px; width: 412px; height: 370px;
+    display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .speed-card { padding: 4px 0 8px 4px; }
+  .speed-row { display: flex; align-items: baseline; }
+  .speed-num {
+    font-size: 112px; font-weight: 700; line-height: 0.92; letter-spacing: -3px;
+    color: #ffffff; font-variant-numeric: tabular-nums;
+  }
+  .speed-unit { font-size: 20px; font-weight: 600; color: var(--text-2); margin-left: 10px; }
+
+  .pwr-card {
+    background: var(--panel); border: 1px solid var(--hairline);
+    border-radius: 12px; padding: 12px 14px;
+  }
+  .pwr-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+  .pwr-lbl { font-size: 13px; color: var(--text-2); font-weight: 600; }
+  .pwr-val { font-size: 20px; font-weight: 700; color: var(--text-1); font-variant-numeric: tabular-nums; }
+  .pwr-track {
+    position: relative; width: 100%; height: 10px; border-radius: 5px;
+    background: rgba(238, 242, 247, 0.08); overflow: hidden;
+  }
+  .pwr-zero { position: absolute; left: 20%; top: 0; bottom: 0; width: 2px; background: rgba(255,255,255,0.45); z-index: 2; }
+  .pwr-fill {
+    position: absolute; top: 0; bottom: 0; left: 20%; width: 0%;
+    background: var(--smart); border-radius: 5px;
+    transition: width 120ms linear, left 120ms linear, background 180ms ease;
+  }
+  .pwr-ticks {
+    display: flex; justify-content: space-between; margin-top: 5px;
+    font-size: 11px; color: var(--text-3); font-variant-numeric: tabular-nums;
+  }
+
+  .ev-tpms-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .mini-card {
+    background: var(--panel); border: 1px solid var(--hairline);
+    border-radius: 12px; padding: 10px 14px;
+  }
+  .mc-k { font-size: 12px; color: var(--text-2); }
+  .mc-v { font-size: 24px; font-weight: 700; color: var(--text-1); font-variant-numeric: tabular-nums; margin-top: 2px; }
+  .mc-v small { font-size: 13px; font-weight: 500; color: var(--text-2); margin-left: 3px; }
+  .mc-sub { font-size: 12px; color: var(--ev); margin-top: 2px; font-variant-numeric: tabular-nums; }
+
+  .tpms-mini {
+    background: var(--panel); border: 1px solid var(--hairline);
+    border-radius: 12px; padding: 8px 12px;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px;
+    font-size: 13px; font-variant-numeric: tabular-nums;
+  }
+  .tm-row { display: flex; justify-content: space-between; color: var(--text-2); }
+  .tm-row b { color: var(--text-1); font-weight: 700; }
+  .tm-row.warn b { color: #f87171; }
+
+  /* Right Wing (x=1464..1780, width=316px, y=88..458, clear of x=1790..1920 EarlyTT (P)!) */
+  .right-wing {
+    position: absolute; z-index: 6;
+    left: 1464px; top: 88px; width: 316px; height: 370px;
+    display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .mode-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .mode-item {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 11px 2px; border-radius: 12px;
+    border: 1px solid rgba(238, 242, 247, 0.08);
+    background: var(--panel); color: #6b7685;
+    transition: all 220ms var(--ease);
+  }
+  .mode-item svg { width: 20px; height: 20px; margin-bottom: 5px; }
+  .mode-item span { font-size: 14px; font-weight: 600; }
+  .mode-item.on-smart { color: #e0f2fe; background: rgba(56, 189, 248, 0.22); border-color: rgba(56, 189, 248, 0.72); }
+  .mode-item.on-ev    { color: #dcfce7; background: rgba(34, 197, 94, 0.22);  border-color: rgba(34, 197, 94, 0.72); }
+  .mode-item.on-range { color: #fef3c7; background: rgba(245, 158, 11, 0.22); border-color: rgba(245, 158, 11, 0.72); }
+  .mode-item.on-sport { color: #fee2e2; background: rgba(229, 72, 77, 0.24);  border-color: rgba(229, 72, 77, 0.78); }
+
+  .rpm-card {
+    background: var(--panel); border: 1px solid var(--hairline);
+    border-radius: 12px; padding: 12px 14px;
+  }
+  .rpm-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+  .rpm-lbl { font-size: 13px; color: var(--text-2); font-weight: 600; }
+  .rpm-val { font-size: 26px; font-weight: 700; color: var(--text-1); font-variant-numeric: tabular-nums; }
+  .rpm-val small { font-size: 12px; color: var(--text-2); margin-left: 4px; }
+  .rpm-val.red { color: #f87171; }
+  .rpm-track {
+    position: relative; width: 100%; height: 10px; border-radius: 5px;
+    background: rgba(238, 242, 247, 0.08); overflow: hidden;
+  }
+  .rpm-redzone { position: absolute; right: 0; top: 0; bottom: 0; width: 16.7%; background: rgba(229, 72, 77, 0.32); }
+  .rpm-fill {
+    position: absolute; left: 0; top: 0; bottom: 0; width: 0%;
+    background: linear-gradient(90deg, #38bdf8 0%, #f59e0b 78%, #e5484d 100%);
+    border-radius: 5px; transition: width 110ms linear;
+  }
+  .rpm-ticks {
+    display: flex; justify-content: space-between; margin-top: 5px;
+    font-size: 11px; color: var(--text-3); font-variant-numeric: tabular-nums;
+  }
+  .rpm-ticks .red { color: #e5484d; font-weight: 700; }
+
+  .cons-block {
+    background: var(--panel); border: 1px solid var(--hairline);
+    border-radius: 12px; padding: 12px 14px;
+    display: flex; flex-direction: column; gap: 9px;
+  }
+  .cons-row { display: flex; align-items: baseline; justify-content: space-between; }
+  .cons-k { font-size: 13px; color: var(--text-2); }
+  .cons-v { font-size: 19px; font-weight: 700; color: var(--text-1); font-variant-numeric: tabular-nums; }
+  .cons-v small { font-size: 12px; font-weight: 500; color: var(--text-2); margin-left: 3px; }
+  .cons-divider { height: 1px; background: var(--hairline); }
+
+  .bs-overlay {
+    position: absolute; z-index: 20; top: 82px; width: 416px; height: 374px;
+    border-radius: 14px; background: rgba(8, 12, 18, 0.96);
+    border: 1px solid rgba(56, 189, 248, 0.55);
+    display: none; flex-direction: column; align-items: center; justify-content: center;
+    padding: 18px; text-align: center;
+  }
+  .bs-overlay.show { display: flex; }
+  .bs-overlay.left { left: 42px; }
+  .bs-overlay.right { right: 140px; }
+  .bs-title { font-size: 20px; font-weight: 700; color: #e0f2fe; }
+  .bs-sub { font-size: 13px; color: var(--text-2); margin-top: 6px; }
+
+  .test-grid {
+    position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 30;
+    display: none; pointer-events: none;
+    border: 3px solid #22c55e;
+    background: repeating-linear-gradient(90deg, rgba(56,189,248,0.12) 0 1px, transparent 1px 96px),
+                repeating-linear-gradient(0deg, rgba(56,189,248,0.12) 0 1px, transparent 1px 53px);
+  }
+  .test-grid.show { display: block; }
+</style>
+</head>
+<body>
+<div id="clusterRoot" class="cluster-root">
+  <div class="brand-crown">GEELY</div>
+
+  <!-- Center ADAS SR Hero Stage -->
+  <div class="adas-stage">
+    <canvas id="srCanvas" width="960" height="394"></canvas>
+    <div id="carAura" class="car-aura idle"></div>
+    <div id="rearCarStack" class="rear-car-stack">
+      <img class="rear-layer" src="l6_rear_base.webp" alt="银河 L6 晨曦白车尾">
+      <img id="lampTail"  class="rear-layer rear-lamp" src="l6_rear_tail.webp" alt="">
+      <img id="lampBrake" class="rear-layer rear-lamp" src="l6_rear_brake.webp" alt="">
+      <img id="lampTurnL" class="rear-layer rear-lamp" src="l6_rear_turn_l.webp" alt="">
+      <img id="lampTurnR" class="rear-layer rear-lamp" src="l6_rear_turn_r.webp" alt="">
+    </div>
+  </div>
+
+  <!-- Top ADAS / ACC / ICC + TSR + Flow Status Bar -->
+  <div class="adas-hud-bar">
+    <div id="adasPill" class="adas-pill">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.2"/>
+        <path d="M5 10.5h14M12 14.2V21"/>
+      </svg>
+      <span id="adasLabel">辅助待机</span>
+      <span id="adasSetSpd" class="adas-set-spd"></span>
+      <div id="adasGapDots" class="adas-gap-dots" style="display:none">
+        <span id="gd1" class="gap-dot"></span>
+        <span id="gd2" class="gap-dot"></span>
+        <span id="gd3" class="gap-dot"></span>
+      </div>
+    </div>
+
+    <div class="center-meta">
+      <span id="txtAmb">--°C</span>
+      <span>·</span>
+      <span id="txtFlowTag" class="flow-tag">静止 · 待机</span>
+      <span>·</span>
+      <span id="txtClock">--:--</span>
+    </div>
+
+    <div class="tsr-wrap">
+      <div id="tsrSign" class="tsr-sign">80</div>
+    </div>
+  </div>
+
+  <!-- Center Bottom Gear Bar -->
+  <div class="gear-bar">
+    <div id="gP" class="gear-item active">P</div>
+    <div id="gR" class="gear-item">R</div>
+    <div id="gN" class="gear-item">N</div>
+    <div id="gD" class="gear-item">D</div>
+  </div>
+
+  <!-- Left Wing: Speed + Nonlinear Power + EV SOC/Range + TPMS -->
+  <div class="left-wing">
+    <div class="speed-card">
+      <div class="speed-row">
+        <span id="txtSpeed" class="speed-num">0</span>
+        <span class="speed-unit">km/h</span>
+      </div>
+    </div>
+
+    <div class="pwr-card">
+      <div class="pwr-head">
+        <span class="pwr-lbl">综合功率输出</span>
+        <span id="txtPwr" class="pwr-val">0.0 kW</span>
+      </div>
+      <div class="pwr-track">
+        <div class="pwr-zero"></div>
+        <div id="pwrFill" class="pwr-fill"></div>
+      </div>
+      <div class="pwr-ticks">
+        <span>-50</span><span>0</span><span>25</span><span>50</span><span>100</span><span>200</span>
+      </div>
+    </div>
+
+    <div class="ev-tpms-grid">
+      <div class="mini-card">
+        <div class="mc-k">纯电续航 · SOC</div>
+        <div class="mc-v"><span id="txtEvKm">--</span><small>km</small></div>
+        <div class="mc-sub">电量 <span id="txtSoc">--%</span></div>
+      </div>
+      <div class="tpms-mini">
+        <div id="tmFL" class="tm-row"><span>左前</span><b id="flP">--</b></div>
+        <div id="tmFR" class="tm-row"><span>右前</span><b id="frP">--</b></div>
+        <div id="tmRL" class="tm-row"><span>左后</span><b id="rlP">--</b></div>
+        <div id="tmRR" class="tm-row"><span>右后</span><b id="rrP">--</b></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Wing: 4 Drive Modes + Engine RPM + Fuel/Total Range -->
+  <div class="right-wing">
+    <div class="mode-row">
+      <div id="mSmart" class="mode-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/></svg>
+        <span>智能</span>
+      </div>
+      <div id="mEv" class="mode-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 4 14 11 14 10 22 20 10 13 10 13 2"/></svg>
+        <span>纯电</span>
+      </div>
+      <div id="mRange" class="mode-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 12a8 8 0 0 1 13.7-5.6"/><path d="M20 12a8 8 0 0 1-13.7 5.6"/><polyline points="17 3 18 7 14 7"/><polyline points="7 21 6 17 10 17"/></svg>
+        <span>增程</span>
+      </div>
+      <div id="mSport" class="mode-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 16a8 8 0 1 1 16 0"/><path d="M12 16l4-5"/></svg>
+        <span>性能</span>
+      </div>
+    </div>
+
+    <div class="rpm-card">
+      <div class="rpm-head">
+        <span class="rpm-lbl">1.5T 发动机转速</span>
+        <span id="txtRpm" class="rpm-val">0<small>RPM</small></span>
+      </div>
+      <div class="rpm-track">
+        <div class="rpm-redzone"></div>
+        <div id="rpmFill" class="rpm-fill"></div>
+      </div>
+      <div class="rpm-ticks">
+        <span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span class="red">5</span><span class="red">6k</span>
+      </div>
+    </div>
+
+    <div class="cons-block">
+      <div class="cons-row">
+        <span class="cons-k">燃油续航 (<span id="txtFuelPct">--%</span>)</span>
+        <span class="cons-v"><span id="txtFuelKm">--</span><small>km</small></span>
+      </div>
+      <div class="cons-row">
+        <span class="cons-k">平均电耗 (<span id="txtConsRangeE">近50km</span>)</span>
+        <span class="cons-v"><span id="txtAvgElec">--</span><small>kWh/100km</small></span>
+      </div>
+      <div class="cons-row">
+        <span class="cons-k">平均油耗 (<span id="txtConsRangeF">近50km</span>)</span>
+        <span class="cons-v"><span id="txtAvgFuel">--</span><small>L/100km</small></span>
+      </div>
+      <div class="cons-divider"></div>
+      <div class="cons-row">
+        <span class="cons-k">综合总续航</span>
+        <span class="cons-v"><span id="txtTotalKm">--</span><small>km</small></span>
+      </div>
+    </div>
+  </div>
+
+  <div id="bsOverlay" class="bs-overlay left">
+    <div id="bsTitle" class="bs-title">左侧盲区影像</div>
+    <div id="bsSub" class="bs-sub">接口已预留 · 转向灯联动</div>
+  </div>
+  <div id="testGrid" class="test-grid"></div>
+</div>
+
+<script>
+(function() {
+  const root = document.getElementById('clusterRoot');
+  function fitStage() {
+    const sx = window.innerWidth / 1920;
+    const sy = window.innerHeight / 532;
+    const s = Math.min(sx, sy);
+    const ox = Math.max(0, (window.innerWidth - 1920 * s) / 2);
+    const oy = Math.max(0, (window.innerHeight - 532 * s) / 2);
+    root.style.transform = 'translate(' + ox.toFixed(1) + 'px,' + oy.toFixed(1) + 'px) scale(' + s.toFixed(4) + ')';
+  }
+  window.addEventListener('resize', fitStage);
+  fitStage();
+
+  let bsTimer = null;
+  window.ClusterBlindSpot = {
+    show(side, label, reason) {
+      const el = document.getElementById('bsOverlay');
+      if (!el) return;
+      el.className = 'bs-overlay show ' + (side === 'right' ? 'right' : 'left');
+      document.getElementById('bsTitle').textContent = label || '盲区影像';
+      document.getElementById('bsSub').textContent = '触发：' + (reason || '转向') + ' · 接口已预留';
+      if (bsTimer) { clearTimeout(bsTimer); bsTimer = null; }
+    },
+    hide(delaySec) {
+      if (bsTimer) clearTimeout(bsTimer);
+      bsTimer = setTimeout(() => {
+        const el = document.getElementById('bsOverlay');
+        if (el) el.classList.remove('show');
+      }, Math.max(0, Number(delaySec || 0)) * 1000);
+    }
+  };
+
+  function updateClock() {
+    const now = new Date();
+    document.getElementById('txtClock').textContent =
+      String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+  }
+  updateClock();
+  setInterval(updateClock, 10000);
+
+  function mapPowerPct(kw) {
+    const v = Math.max(-50, Math.min(200, Number(kw || 0)));
+    if (v <= 0) return 20 + (v / 50) * 20;
+    if (v <= 50) return 20 + (v / 50) * 40;
+    return 60 + ((v - 50) / 150) * 40;
+  }
+
+  // =========================================================================
+  // Real-Time Perspective SR ADAS Canvas Engine (Curved Lanes + TimeGap + 11 Objects + BSD)
+  // =========================================================================
+  const cv = document.getElementById('srCanvas');
+  const ctx = cv.getContext('2d');
+  const srState = {
+    speedKmh: 0, lever: 'P',
+    adasState: 'off', timeGap: 0,
+    roadCrvt: 0, egoShiftM: 0,
+    laneLeCol: 0, laneRiCol: 0, laneLeTyp: 1, laneRiTyp: 1,
+    emgLane: 0, bsdLeft: 0, bsdRight: 0, dowLeft: 0, dowRight: 0, steerAngle: 0,
+    objs: [],
+    scrollPhase: 0, smoothCrvt: 0, smoothShift: 0, smoothSteer: 0
+  };
+
+  // Project road coordinates (latM: +left / -right meters from ego center, distM: meters ahead 0..90)
+  // into 960x394 stage perspective!
+  function projectRoad(latM, distM, crvtPx) {
+    const z = Math.max(0, Math.min(95, distM));
+    // Perspective depth t: 0 = near bumper (y=366), 1 = horizon (y=58)
+    const t = z / (z + 24.0);
+    const y = 368 - t * 310;
+    // Scale px/meter narrows smoothly toward horizon
+    const pxPerM = 128 * (1 - t * 0.80);
+    // Curve bends quadratically with depth
+    const bendX = crvtPx * t * t;
+    // Note: in Geely CMA +latM is left of ego -> screen left is -X
+    const x = 480 - (latM - srState.smoothShift) * pxPerM + bendX;
+    return { x, y, s: 1 - t * 0.80, t };
+  }
+
+  function laneStrokeStyle(colCode, isActiveIcc, isEmg) {
+    if (isEmg || colCode === 4) return 'rgba(239, 68, 68, 0.92)';
+    if (colCode === 3) return 'rgba(245, 158, 11, 0.88)';
+    if (colCode === 2 || isActiveIcc) return 'rgba(56, 189, 248, 0.88)';
+    if (colCode === 1) return 'rgba(226, 232, 240, 0.56)';
+    return 'rgba(226, 232, 240, 0.28)';
+  }
+
+  function drawCurvedLane(latM, color, widthNear, dashed, phaseOffset, crvtPx) {
+    const steps = 24;
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.lineCap = 'round';
+    if (!dashed) {
+      ctx.beginPath();
+      for (let i = 0; i <= steps; i++) {
+        const d = (i / steps) * 90;
+        const p = projectRoad(latM, d, crvtPx);
+        if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
+      }
+      ctx.lineWidth = widthNear;
+      ctx.stroke();
+    } else {
+      const segLen = 8.0; // meters per dash cycle
+      const dashLen = 3.6;
+      const startD = -(phaseOffset % segLen);
+      for (let d = startD; d < 88; d += segLen) {
+        const d0 = Math.max(0, d);
+        const d1 = Math.min(90, d + dashLen);
+        if (d1 <= d0) continue;
+        const p0 = projectRoad(latM, d0, crvtPx);
+        const p1 = projectRoad(latM, d1, crvtPx);
+        ctx.beginPath();
+        ctx.moveTo(p0.x, p0.y);
+        ctx.lineTo(p1.x, p1.y);
+        ctx.lineWidth = Math.max(1.2, widthNear * p0.s);
+        ctx.globalAlpha = Math.max(0.08, Math.min(1, (1 - p0.t) * 1.15));
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+
+  function drawSrObject(o, crvtPx) {
+    // Only draw objects ahead of rear bumper (-4m .. +88m)
+    if (o.y < 3 || o.y > 88) return;
+    const p = projectRoad(o.x, o.y, crvtPx);
+    const scale = Math.max(0.18, Math.min(1.05, p.s * 1.25));
+    const isTruck = (o.t === 2);
+    const isMoto = (o.t === 3);
+    const isPed = (o.t === 4);
+    const isLocked = (o.c === 1);
+    const isWarn = (o.c === 2);
+    const isDanger = (o.c === 3);
+
+    const w = (isTruck ? 126 : isMoto ? 44 : isPed ? 28 : 104) * scale;
+    const h = (isTruck ? 116 : isMoto ? 56 : isPed ? 62 : 66) * scale;
+    const x = p.x - w / 2;
+    const y = p.y - h;
+
+    ctx.save();
+    // Ground contact shadow
+    ctx.fillStyle = 'rgba(0,0,0,0.55)';
+    ctx.beginPath();
+    ctx.ellipse(p.x, p.y + 2 * scale, w * 0.52, 7 * scale, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Locked / Warning ground halo
+    if (isLocked || isWarn || isDanger) {
+      const hc = isDanger ? 'rgba(239,68,68,0.55)' : isWarn ? 'rgba(245,158,11,0.50)' : 'rgba(56,189,248,0.55)';
+      ctx.strokeStyle = hc;
+      ctx.lineWidth = Math.max(1.8, 3 * scale);
+      ctx.beginPath();
+      ctx.ellipse(p.x, p.y, w * 0.62, 11 * scale, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    if (isPed) {
+      ctx.fillStyle = isDanger ? '#f87171' : '#e2e8f0';
+      ctx.beginPath();
+      ctx.arc(p.x, y + h * 0.22, w * 0.32, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillRect(p.x - w * 0.28, y + h * 0.42, w * 0.56, h * 0.55);
+    } else {
+      // Clean 3D-shaded vehicle rear silhouette
+      const grad = ctx.createLinearGradient(x, y, x, p.y);
+      if (isLocked) {
+        grad.addColorStop(0, '#bae6fd');
+        grad.addColorStop(0.45, '#38bdf8');
+        grad.addColorStop(1, '#0c4a6e');
+      } else if (isDanger) {
+        grad.addColorStop(0, '#fecaca');
+        grad.addColorStop(0.5, '#ef4444');
+        grad.addColorStop(1, '#7f1d1d');
+      } else if (isWarn) {
+        grad.addColorStop(0, '#fde68a');
+        grad.addColorStop(0.5, '#f59e0b');
+        grad.addColorStop(1, '#78350f');
+      } else {
+        grad.addColorStop(0, '#94a3b8');
+        grad.addColorStop(0.45, '#475569');
+        grad.addColorStop(1, '#1e293b');
+      }
+      ctx.fillStyle = grad;
+      const r = Math.max(3, 10 * scale);
+      ctx.beginPath();
+      ctx.moveTo(x + r, y + h * (isTruck ? 0.04 : 0.26));
+      ctx.lineTo(x + w - r, y + h * (isTruck ? 0.04 : 0.26));
+      ctx.lineTo(x + w, p.y - r);
+      ctx.lineTo(x, p.y - r);
+      ctx.closePath();
+      ctx.fill();
+
+      // Cabin greenhouse for cars
+      if (!isTruck && !isMoto) {
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+        ctx.beginPath();
+        ctx.moveTo(x + w * 0.20, y + h * 0.06);
+        ctx.lineTo(x + w * 0.80, y + h * 0.06);
+        ctx.lineTo(x + w * 0.88, y + h * 0.36);
+        ctx.lineTo(x + w * 0.12, y + h * 0.36);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // Subtle red taillights on detected traffic
+      ctx.fillStyle = isDanger ? '#ff2a36' : 'rgba(239, 68, 68, 0.85)';
+      const tw = w * 0.20, th = Math.max(2, 5 * scale);
+      ctx.fillRect(x + w * 0.08, y + h * 0.56, tw, th);
+      ctx.fillRect(x + w * 0.72, y + h * 0.56, tw, th);
+    }
+
+    // Distance tag above ACC locked lead car
+    if (isLocked && o.y >= 4) {
+      ctx.font = '700 ' + Math.max(11, Math.round(13 * scale + 3)) + 'px "DIN Alternate", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#7dd3fc';
+      ctx.fillText(Math.round(o.y) + 'm', p.x, y - 6);
+    }
+    ctx.restore();
+  }
+
+  let lastTs = performance.now();
+  function renderSrFrame(now) {
+    const dt = Math.min(0.1, (now - lastTs) / 1000);
+    lastTs = now;
+
+    // Smooth road curvature & lateral shift
+    srState.smoothCrvt += (srState.roadCrvt - srState.smoothCrvt) * 0.12;
+    srState.smoothShift += (srState.egoShiftM - srState.smoothShift) * 0.15;
+    srState.smoothSteer += (srState.steerAngle - srState.smoothSteer) * 0.18;
+
+    // Advance road scroll phase based on real speed (m/s)
+    if (srState.speedKmh > 0.5 && srState.lever !== 'P' && srState.lever !== 'N') {
+      const mps = srState.speedKmh / 3.6;
+      srState.scrollPhase += (srState.lever === 'R' ? -1 : 1) * mps * dt;
+    }
+
+    ctx.clearRect(0, 0, 960, 394);
+
+    // Clamp visual curve bend cleanly inside stage
+    const crvtPx = Math.max(-180, Math.min(180, srState.smoothCrvt * 4.5));
+    const isIcc = (srState.adasState === 'icc');
+    const isAcc = (srState.adasState === 'acc' || isIcc || srState.adasState === 'override');
+
+    // 1) Ego lane glowing surface carpet (stronger blue when ICC active)
+    ctx.save();
+    ctx.beginPath();
+    for (let i = 0; i <= 18; i++) {
+      const p = projectRoad(1.85, (i / 18) * 86, crvtPx);
+      if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
+    }
+    for (let i = 18; i >= 0; i--) {
+      const p = projectRoad(-1.85, (i / 18) * 86, crvtPx);
+      ctx.lineTo(p.x, p.y);
+    }
+    ctx.closePath();
+    const rg = ctx.createLinearGradient(0, 62, 0, 372);
+    if (isIcc) {
+      rg.addColorStop(0, 'rgba(56, 189, 248, 0.00)');
+      rg.addColorStop(0.45, 'rgba(56, 189, 248, 0.14)');
+      rg.addColorStop(0.90, 'rgba(56, 189, 248, 0.24)');
+      rg.addColorStop(1, 'rgba(0, 0, 0, 0.00)');
+    } else if (isAcc) {
+      rg.addColorStop(0, 'rgba(34, 197, 94, 0.00)');
+      rg.addColorStop(0.55, 'rgba(34, 197, 94, 0.10)');
+      rg.addColorStop(1, 'rgba(0, 0, 0, 0.00)');
+    } else {
+      rg.addColorStop(0, 'rgba(30, 41, 59, 0.00)');
+      rg.addColorStop(0.60, 'rgba(15, 23, 42, 0.36)');
+      rg.addColorStop(1, 'rgba(0, 0, 0, 0.00)');
+    }
+    ctx.fillStyle = rg;
+    ctx.fill();
+    ctx.restore();
+
+    // 2) Adjacent outer lanes (left2 = +5.55m, right2 = -5.55m)
+    drawCurvedLane(5.55, 'rgba(226, 232, 240, 0.12)', 2.0, true, srState.scrollPhase, crvtPx);
+    drawCurvedLane(-5.55, 'rgba(226, 232, 240, 0.12)', 2.0, true, srState.scrollPhase, crvtPx);
+
+    // 3) Ego left & right lane lines (respect solid/dashed & color/warning)
+    const leCol = laneStrokeStyle(srState.laneLeCol, isIcc, srState.emgLane === 1);
+    const riCol = laneStrokeStyle(srState.laneRiCol, isIcc, srState.emgLane === 2);
+    const leDash = (srState.laneLeTyp !== 2 && srState.laneLeTyp !== 3);
+    const riDash = (srState.laneRiTyp !== 2 && srState.laneRiTyp !== 3);
+    drawCurvedLane(1.85, leCol, isIcc ? 3.8 : 2.8, leDash, srState.scrollPhase, crvtPx);
+    drawCurvedLane(-1.85, riCol, isIcc ? 3.8 : 2.8, riDash, srState.scrollPhase, crvtPx);
+
+    // 4) ACC / ICC Following Time-Gap Blue Bars ahead of ego car (1..3 bars)
+    if (isAcc && srState.timeGap > 0) {
+      const bars = Math.min(3, srState.timeGap);
+      for (let b = 1; b <= bars; b++) {
+        const d = 10 + b * 6.5;
+        const pL = projectRoad(1.05, d, crvtPx);
+        const pR = projectRoad(-1.05, d, crvtPx);
+        ctx.save();
+        ctx.strokeStyle = isIcc ? 'rgba(56, 189, 248, 0.78)' : 'rgba(34, 197, 94, 0.78)';
+        ctx.lineWidth = Math.max(2.5, 4.5 * pL.s);
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(pL.x, pL.y);
+        ctx.lineTo(pR.x, pR.y);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    // 5) Blind-Spot Radar Warning Sweeps (LCMA Driving Amber + DOW Door-Open Crimson)
+    if (srState.bsdLeft > 0 || srState.dowLeft > 0) {
+      const isDow = srState.dowLeft > 0;
+      const bg = ctx.createRadialGradient(255, 290, 10, 255, 290, 130);
+      bg.addColorStop(0, isDow ? 'rgba(229, 72, 77, 0.55)' : 'rgba(245, 158, 11, 0.42)');
+      bg.addColorStop(1, isDow ? 'rgba(229, 72, 77, 0)' : 'rgba(245, 158, 11, 0)');
+      ctx.fillStyle = bg; ctx.fillRect(120, 160, 260, 220);
+    }
+    if (srState.bsdRight > 0 || srState.dowRight > 0) {
+      const isDow = srState.dowRight > 0;
+      const bg = ctx.createRadialGradient(705, 290, 10, 705, 290, 130);
+      bg.addColorStop(0, isDow ? 'rgba(229, 72, 77, 0.55)' : 'rgba(245, 158, 11, 0.42)');
+      bg.addColorStop(1, isDow ? 'rgba(229, 72, 77, 0)' : 'rgba(245, 158, 11, 0)');
+      ctx.fillStyle = bg; ctx.fillRect(580, 160, 260, 220);
+    }
+
+    // 5b) Dynamic Steering-Angle Predictive Guide Lines (low-speed turning / maneuvering)
+    if (Math.abs(srState.smoothSteer) >= 8 && srState.speedKmh < 40 && srState.lever !== 'P') {
+      const steerCrvt = Math.max(-180, Math.min(180, -srState.smoothSteer * 0.45));
+      ctx.save();
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.55)';
+      ctx.lineWidth = 3;
+      ctx.setLineDash([8, 8]);
+      for (const side of [0.95, -0.95]) {
+        ctx.beginPath();
+        for (let d = 5; d <= 26; d += 3) {
+          const p = projectRoad(side, d, steerCrvt);
+          if (d === 5) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
+        }
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // 6) Real 11-Object SR Traffic (sorted far-to-near so closer cars overlap farther cars cleanly)
+    if (srState.objs && srState.objs.length) {
+      const sorted = srState.objs.slice().sort((a, b) => b.y - a.y);
+      for (let i = 0; i < sorted.length; i++) {
+        drawSrObject(sorted[i], crvtPx);
+      }
+    }
+
+    requestAnimationFrame(renderSrFrame);
+  }
+  requestAnimationFrame(renderSrFrame);
+
+  function applyVehicleState(d) {
+    const c = (d && d.core) ? d.core : {};
+    const a = (d && d.adas) ? d.adas : {};
+    const cfg = (d && d.clusterCfg) ? d.clusterCfg : {};
+
+    const nightOn = cfg.nightAutoDim !== false && (!!c.lowBeam || !!c.posLight);
+    root.classList.toggle('night-dim', nightOn);
+
+    const spd = Math.max(0, Math.min(210, Number(c.speedKmh != null ? c.speedKmh : 0)));
+    document.getElementById('txtSpeed').textContent = String(Math.round(spd));
+
+    const gd = String(c.gearDisplay || 'P').toUpperCase();
+    const lever = String(c.gearLever || (gd.startsWith('D') ? 'D' : gd.charAt(0)) || 'P').toUpperCase();
+
+    // Update SR Canvas state
+    srState.speedKmh = spd;
+    srState.lever = lever;
+    srState.adasState = a.state || 'off';
+    srState.timeGap = Number(a.timeGap || 0);
+    srState.roadCrvt = Number(a.roadCrvt || 0);
+    // Ego lateral shift relative to lane center (clamped ±0.65m for calm visual stability)
+    if (a.laneLeM != null && a.laneRiM != null) {
+      const mid = (Number(a.laneLeM) + Number(a.laneRiM)) * 0.5;
+      srState.egoShiftM = Math.max(-0.65, Math.min(0.65, mid));
+    }
+    srState.laneLeCol = Number(a.laneLeCol || 0);
+    srState.laneRiCol = Number(a.laneRiCol || 0);
+    srState.laneLeTyp = Number(a.laneLeTyp != null ? a.laneLeTyp : 1);
+    srState.laneRiTyp = Number(a.laneRiTyp != null ? a.laneRiTyp : 1);
+    srState.emgLane = Number(a.emgLane || 0);
+    srState.bsdLeft = Number(a.bsdLeft || 0);
+    srState.bsdRight = Number(a.bsdRight || 0);
+    srState.dowLeft = Number(a.dowLeft || 0);
+    srState.dowRight = Number(a.dowRight || 0);
+    srState.steerAngle = Number(c.steerAngle || 0);
+    srState.objs = Array.isArray(a.objs) ? a.objs : [];
+
+    // Subtle lateral car body shift following lane offset
+    const carEl = document.getElementById('rearCarStack');
+    if (carEl) {
+      carEl.style.transform = 'translateX(' + (srState.egoShiftM * 26).toFixed(1) + 'px)';
+    }
+
+    // ADAS HUD Pill (ACC / ICC / Standby / Override + Set Speed + Time Gap)
+    const pill = document.getElementById('adasPill');
+    const lbl = document.getElementById('adasLabel');
+    const spdEl = document.getElementById('adasSetSpd');
+    const gapBox = document.getElementById('adasGapDots');
+    const st = srState.adasState;
+    pill.className = 'adas-pill' + (st !== 'off' ? (' ' + st) : '');
+    if (st === 'icc') lbl.textContent = 'ICC 领航';
+    else if (st === 'acc') lbl.textContent = 'ACC 巡航';
+    else if (st === 'override') lbl.textContent = '踩油门超控';
+    else if (st === 'standby') lbl.textContent = 'ACC 待机';
+    else lbl.textContent = '辅助待机';
+
+    const setSpd = Number(a.setSpeed || 0);
+    spdEl.textContent = setSpd > 0 ? (setSpd + ' km/h') : '';
+    const tg = Number(a.timeGap || 0);
+    gapBox.style.display = (st !== 'off' && tg > 0) ? 'flex' : 'none';
+    for (let i = 1; i <= 3; i++) {
+      document.getElementById('gd' + i).className = 'gap-dot' + (i <= tg ? ' on' : '');
+    }
+
+    // TSR Road Speed Limit Sign
+    const tsr = Number(a.tsrSpeed || 0);
+    const tsrEl = document.getElementById('tsrSign');
+    if (tsr >= 10 && tsr <= 180) {
+      tsrEl.textContent = String(tsr);
+      tsrEl.classList.add('show');
+    } else {
+      tsrEl.classList.remove('show');
+    }
+
+    // Gear bar (supports D1 / D2 / D3!)
+    const gD = document.getElementById('gD');
+    gD.textContent = gd.startsWith('D') ? gd : 'D';
+    document.getElementById('gP').className = 'gear-item' + (lever === 'P' ? ' active' : '');
+    document.getElementById('gR').className = 'gear-item' + (lever === 'R' ? ' active' : '');
+    document.getElementById('gN').className = 'gear-item' + (lever === 'N' ? ' active' : '');
+    gD.className = 'gear-item' + (lever === 'D' || lever === 'M' ? ' active d-gear' : '');
+
+    // Live Rear Vehicle Lamps
+    document.getElementById('lampTail').classList.toggle('on', !!(c.posLight || c.lowBeam || c.highBeam));
+    document.getElementById('lampBrake').classList.toggle('on', Number(c.brakePedal || 0) > 2);
+    document.getElementById('lampTurnL').classList.toggle('on', !!c.turnLeft);
+    document.getElementById('lampTurnR').classList.toggle('on', !!c.turnRight);
+
+    // Powertrain flow + Aura
+    const m = Number(c.powerFlowMode != null ? c.powerFlowMode : 7);
+    const flowMap = {
+      0: ['未就绪', 'idle', '#9aa3b0'], 1: ['驻车充电', '', '#22c55e'], 2: ['发动直驱', 'eng', '#f59e0b'],
+      3: ['并联混动', 'smart', '#38bdf8'], 4: ['发动直驱', 'eng', '#f59e0b'], 5: ['直驱+发电', 'eng', '#f59e0b'],
+      6: ['纯电驱动', '', '#22c55e'], 7: ['静止 · 待机', 'idle', '#9aa3b0'], 8: ['驻车充电', '', '#22c55e'],
+      9: ['驻车发电', 'eng', '#f59e0b'], 10: ['纯电回收', '', '#4ade80'], 11: ['混动回收', '', '#4ade80'],
+      12: ['混动回收', '', '#4ade80'], 14: ['串联增程', 'eng', '#f59e0b'], 15: ['并联混动', 'smart', '#38bdf8']
+    };
+    const fi = flowMap[m] || flowMap[7];
+    const tag = document.getElementById('txtFlowTag');
+    tag.textContent = fi[0];
+    tag.style.color = fi[2];
+    document.getElementById('carAura').className = 'car-aura' + (fi[1] ? ' ' + fi[1] : '');
+
+    // Nonlinear Power Bar
+    const pwr = Number(c.totalDrivePower || 0);
+    document.getElementById('txtPwr').textContent = pwr.toFixed(1) + ' kW';
+    const pct = mapPowerPct(pwr);
+    const pf = document.getElementById('pwrFill');
+    if (pwr < 0) {
+      pf.style.left = pct.toFixed(1) + '%';
+      pf.style.width = (20 - pct).toFixed(1) + '%';
+      pf.style.background = '#22c55e';
+    } else {
+      pf.style.left = '20%';
+      pf.style.width = (pct - 20).toFixed(1) + '%';
+      pf.style.background = pwr > 100 ? '#e5484d' : (pwr > 50 ? '#f59e0b' : '#38bdf8');
+    }
+
+    // Engine RPM
+    const rpm = Math.max(0, Math.min(6000, Number(c.engineRpm || 0)));
+    const rpmEl = document.getElementById('txtRpm');
+    rpmEl.innerHTML = Math.round(rpm) + '<small>RPM</small>';
+    rpmEl.classList.toggle('red', rpm >= 5000);
+    document.getElementById('rpmFill').style.width = (rpm / 6000 * 100).toFixed(1) + '%';
+
+    // Drive Mode
+    const dm = String(c.driveMode || 'ev').toLowerCase();
+    document.getElementById('mSmart').className = 'mode-item' + (dm === 'smart' ? ' on-smart' : '');
+    document.getElementById('mEv').className    = 'mode-item' + (dm === 'ev'    ? ' on-ev'    : '');
+    document.getElementById('mRange').className = 'mode-item' + (dm === 'range' ? ' on-range' : '');
+    document.getElementById('mSport').className = 'mode-item' + (dm === 'sport' ? ' on-sport' : '');
+
+    // SOC, Fuel, Ranges, Ambient, TPMS
+    document.getElementById('txtSoc').textContent = c.soc != null ? Math.round(Number(c.soc)) + '%' : '--%';
+    document.getElementById('txtEvKm').textContent = c.evRangeKm != null ? String(Math.round(Number(c.evRangeKm))) : '--';
+    document.getElementById('txtFuelPct').textContent = c.fuelPct != null ? Math.round(Number(c.fuelPct)) + '%' : '--%';
+    document.getElementById('txtFuelKm').textContent = c.fuelRangeKm != null ? String(Math.round(Number(c.fuelRangeKm))) : '--';
+    document.getElementById('txtTotalKm').textContent = c.totalRangeKm != null ? String(Math.round(Number(c.totalRangeKm))) : '--';
+    const crl = c.consRangeLabel || '近50km';
+    const re = document.getElementById('txtConsRangeE');
+    const rf = document.getElementById('txtConsRangeF');
+    if (re) re.textContent = crl;
+    if (rf) rf.textContent = crl;
+    document.getElementById('txtAvgElec').textContent = (c.avgElecCons != null && Number(c.avgElecCons) > 0) ? Number(c.avgElecCons).toFixed(1) : '--';
+    document.getElementById('txtAvgFuel').textContent = (c.avgFuelCons != null && Number(c.avgFuelCons) > 0) ? Number(c.avgFuelCons).toFixed(1) : '--';
+    document.getElementById('txtAmb').textContent = c.ambientTemp != null ? Math.round(Number(c.ambientTemp)) + '°C' : '--°C';
+
+    const setTp = (valId, rowId, kpa) => {
+      const bar = Number(kpa || 0) / 100.0;
+      document.getElementById(valId).textContent = bar > 0.1 ? bar.toFixed(2) : '--';
+      document.getElementById(rowId).classList.toggle('warn', bar > 0.1 && (bar < 2.0 || bar > 3.1));
+    };
+    setTp('flP', 'tmFL', c.tpmsFlP);
+    setTp('frP', 'tmFR', c.tpmsFrP);
+    setTp('rlP', 'tmRL', c.tpmsRlP);
+    setTp('rrP', 'tmRR', c.tpmsRrP);
+
+    if (cfg.blindSpotEnabled) {
+      if (cfg.bsHazard && c.turnLeft && c.turnRight) window.ClusterBlindSpot.show('left', '双侧盲区影像', '双闪灯');
+      else if (cfg.bsLeftTurn && c.turnLeft) window.ClusterBlindSpot.show('left', '左侧盲区影像', '左转向灯');
+      else if (cfg.bsRightTurn && c.turnRight) window.ClusterBlindSpot.show('right', '右侧盲区影像', '右转向灯');
+      else if (cfg.bsReverse && lever === 'R') window.ClusterBlindSpot.show('left', '倒车全景补盲', 'R 挡');
+      else window.ClusterBlindSpot.hide(cfg.bsDelaySec || 0);
+    } else {
+      window.ClusterBlindSpot.hide(0);
+    }
+  }
+
+  let selfTesting = false;
+  window.runSelfTest = function() {
+    if (selfTesting) return;
+    selfTesting = true;
+    const t0 = performance.now();
+    function step(now) {
+      const k = Math.min(1, (now - t0) / 1400);
+      const tri = k < 0.5 ? k * 2 : (1 - k) * 2;
+      applyVehicleState({
+        core: {
+          speedKmh: tri * 120, engineRpm: tri * 4800, totalDrivePower: -15 + tri * 120,
+          gearDisplay: 'D2', gearLever: 'D', driveMode: 'smart', powerFlowMode: 3,
+          posLight: true, brakePedal: tri > 0.7 ? 25 : 0, turnLeft: k < 0.5, turnRight: k >= 0.5,
+          soc: 33, evRangeKm: 30, fuelPct: 38, fuelRangeKm: 421, totalRangeKm: 451,
+          tpmsFlP: 235, tpmsFrP: 232, tpmsRlP: 232, tpmsRrP: 232, ambientTemp: 12
+        },
+        adas: {
+          state: 'icc', setSpeed: 100, timeGap: 2, tsrSpeed: 100,
+          roadCrvt: Math.round(Math.sin(k * Math.PI * 2) * 14),
+          laneLeCol: 2, laneRiCol: 2, laneLeTyp: 1, laneRiTyp: 1,
+          objs: [
+            { id: 1, t: 1, x: 0.0, y: 26, h: 0, c: 1 },
+            { id: 2, t: 2, x: -3.7, y: 38, h: 0, c: 0 },
+            { id: 3, t: 1, x: 3.6, y: 18, h: 0, c: 0 }
+          ]
+        }
+      });
+      if (k < 1) requestAnimationFrame(step);
+      else selfTesting = false;
+    }
+    requestAnimationFrame(step);
+  };
+
+  window.setTestPattern = function(on) {
+    document.getElementById('testGrid').classList.toggle('show', !!on);
+  };
+
+  window.onData = function(d) {
+    if (selfTesting) return;
+    applyVehicleState(d);
+  };
+  window.onVehicleData = window.onData;
+
+  if (!window.G733Bridge) {
+    setInterval(() => {
+      if (selfTesting) return;
+      fetch('/json').then(r => r.json()).then(d => applyVehicleState(d)).catch(() => {});
+    }, 300);
+  }
+})();
+</script>
+</body>
+</html>
