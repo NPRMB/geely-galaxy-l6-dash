@@ -29,7 +29,7 @@
 
 ## Key Features
 
-- **Dual-Channel Read-Only Telemetry (Root-Free)**:
+- **Dual-Channel Read-Only Telemetry (Root-Free)** (see the companion open-source signal library [**`NPRMB/geely-galaxy-l6-vhal-signals`**](https://github.com/NPRMB/geely-galaxy-l6-vhal-signals) · [Full 2,108-Signal `CATALOG.md`](https://github.com/NPRMB/geely-galaxy-l6-vhal-signals/blob/main/CATALOG.md) · [Machine-Readable `signals_verified.json`](https://github.com/NPRMB/geely-galaxy-l6-vhal-signals/blob/main/signals_verified.json) for exact property IDs, scaling formulas, and AdaptAPI constants):
   - **Android HIDL VHAL**: Real-time 1.5T engine RPM, true `3DHT` physical gear (`D1/D2/D3`), hybrid power flow, total drive power, throttle/brake pedals, 4-wheel TPMS pressure & temperature, steering angle, turn signals, 6 parking radar zones, DOW blind-spot alerts, and 245 `CLUSTER_ADAS_*` signals.
   - **ECarX AdaptAPI (Read-Only Reflection)**: Factory-calibrated fuel percentage, EV/fuel/combined range, IPK vehicle speed, true odometer (ODO), and 4 drive modes (Smart / EV / Range-Extender / Performance).
 - **Native `1920×532` QNX Cluster Projection (~2.17s Cold Start)**:

@@ -29,7 +29,7 @@
 
 ## 核心特性
 
-- **双通道只读实车数据采集（免 Root）**：
+- **双通道只读实车数据采集（免 Root）**（完整 2,108 项属性 ID、换算公式与实车校准表见开源信号库 [**`NPRMB/geely-galaxy-l6-vhal-signals`**](https://github.com/NPRMB/geely-galaxy-l6-vhal-signals) · [全量分类目录 `CATALOG.md`](https://github.com/NPRMB/geely-galaxy-l6-vhal-signals/blob/main/CATALOG.md) · [机器可读校准表 `signals_verified.json`](https://github.com/NPRMB/geely-galaxy-l6-vhal-signals/blob/main/signals_verified.json)）：
   - **Android HIDL VHAL 直连**：读取 1.5T 发动机转速（RPM）、`3DHT` 真实物理挡位（`D1/D2/D3`）、混动能量流、综合驱动功率、油门/刹车踏板、四轮胎压胎温（TPMS）、方向盘转角、转向灯、6 颗泊车雷达、开门盲区预警（DOW）及 245 项 `CLUSTER_ADAS_*` 智驾信号。
   - **ECarX AdaptAPI 只读反射**：读取原厂校准油量百分比、纯电/燃油/综合总续航、IPK 仪表车速、整车总里程（ODO）与 4 种驾驶模式（智能 / 纯电 / 增程 / 性能）。
 - **原生 `1920×532` QNX 真仪表投屏（冷启约 2.17 秒自动拉起）**：
